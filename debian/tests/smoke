@@ -5,9 +5,12 @@ import csv
 import json
 import os
 import subprocess
+from importlib.metadata import requires
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+
+assert requires("logsentry") == ["requests"], "APT manages the requests version"
 
 with TemporaryDirectory(dir=os.environ.get("AUTOPKGTEST_TMP")) as directory:
     os.chdir(directory)
