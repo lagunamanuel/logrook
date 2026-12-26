@@ -19,6 +19,7 @@
   <a href="#inspect-the-counted-attempts">Evidence</a> ·
   <a href="#results-and-export">Results</a> ·
   <a href="#performance-and-benchmarks">Benchmarks</a> ·
+  <a href="#security">Security</a> ·
   <a href="#scope-and-limitations">Limitations</a>
 </p>
 
@@ -613,6 +614,13 @@ environment must have a required reviewer to pause for production approval.
 </details>
 
 **Future direction:** correlate successful logins with preceding failures, support explicit syslog years and make rotated logs easier to analyze. Any future MITRE ATT&CK mappings would describe rule associations without claiming a confirmed attack.
+
+## Security
+
+[Report a security issue privately](https://github.com/lagunamanuel/logsentry/security/advisories/new).
+Use synthetic examples and keep API keys, authentication logs and unredacted
+reports out of public issues. See the [security policy](SECURITY.md) for
+supported versions and coordinated disclosure.
 
 ## License
 
