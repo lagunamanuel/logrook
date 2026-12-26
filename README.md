@@ -69,7 +69,7 @@ Starting with **1.6.2**, download the `.deb` from
 From the download directory, use the actual filename:
 
 ```bash
-sudo apt install ./logsentry_1.6.3-1_all.deb
+sudo apt install ./logsentry_1.6.4-1_all.deb
 ```
 
 APT installs the dependencies. This is a standalone package distributed
@@ -566,6 +566,11 @@ Results depend on hardware, log composition and options.
 
 LogSentry recognizes both `sshd[PID]` and `sshd-session[PID]` when correlating SSH log entries.
 
+**Counting change in 1.6.4:** `-w` now uses the same `Failed password` and
+`Invalid user` records as whole-file analysis. Earlier windowed scans could
+also count other failures such as `Failed publickey`. Reanalyzing those logs
+may produce lower totals or fewer qualifying addresses.
+
 An `Invalid user` entry and a matching `Failed password for invalid user` entry count as one attempt when host, SSH PID, username and normalized IP match, the timestamps are at most five seconds apart, and neither connection closure nor conflicting ports prevents correlation. Unmatched entries count separately. A correlated pair uses the password-failure timestamp; distinct attempts can share a timestamp.
 
 Timestamps may be classic syslog (`Jul 20 08:12:01`) or ISO 8601 (`2026-07-20T08:12:01`, optionally with fractional seconds, an offset or `Z`).
@@ -594,6 +599,8 @@ python -m pytest -q
 ```
 
 Tests mock HTTP requests: no API key, network access or VT quota is needed.
+On Linux, the suite includes short benchmark checks. The full performance
+measurements are separate and do not run in CI.
 
 <details>
 <summary>Continuous integration and packaging</summary>
