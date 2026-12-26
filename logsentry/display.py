@@ -282,7 +282,8 @@ class ConsoleDisplay:
 
     def start_results(self, count: int) -> None:
         """Displays the detection count and results heading."""
-        self._message(f"[SCAN] Found {count} unique IPs.", "cyan")
+        label = "IP" if count == 1 else "IPs"
+        self._message(f"[SCAN] Found {count} unique {label}.", "cyan")
         self._section("[RESULTS] DETECTED IPs")
 
     def start_lookups(self) -> None:
