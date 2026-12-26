@@ -7,7 +7,7 @@ from typing import Optional
 from dataclasses import dataclass
 
 # Markers that identify a failed SSH authentication attempt in auth logs
-FAILED_LOGIN_MARKERS = ("Failed password", "Invalid user")
+FAILED_LOGIN_MARKERS = ("Failed password for ", "Invalid user ")
 
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun",
           "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
@@ -111,7 +111,8 @@ def is_failed_login(line: str) -> bool:
     Returns:
         bool: True if the line contains a known failed-login marker.
     """
-    return any(marker in line for marker in FAILED_LOGIN_MARKERS)
+    match = EVENT_PATTERN.search(line)
+    return match is not None and match.group().startswith(FAILED_LOGIN_MARKERS)
 
 def normalize_ip(raw_ip: str) -> str:
     """
@@ -328,7 +329,6 @@ _INVALID_USER_MATCH_SECONDS = 5
 def _iter_failed_entries(
     lines,
     *,
-    window_mode,
     diagnostics: Optional[AnalysisDiagnostics] = None,
     capture_sources: bool = False,
 ):
@@ -337,7 +337,6 @@ def _iter_failed_entries(
 
     Args:
         lines: Iterable of log lines.
-        window_mode (bool): Whether time-window detection is enabled.
         diagnostics (Optional[AnalysisDiagnostics]): Analysis metadata
             updated without printing messages.
         capture_sources (bool): Retain source text when explicitly enabled.
@@ -418,7 +417,7 @@ def _iter_failed_entries(
                 ):
                     replaced = prior_line
                     sources = prior_sources + sources
-        if event.kind == "failed" and (window_mode or is_failed_login(line)):
+        if event.kind == "failed" and is_failed_login(line):
             if (
                 diagnostics is not None
                 and event.timestamp is not None
@@ -531,7 +530,6 @@ def analyze_log(
     with open(log_path, "r", encoding="utf-8") as file:
         for entry in _iter_failed_entries(
                 file,
-                window_mode=window_seconds is not None,
                 diagnostics=diagnostics,
                 capture_sources=capture_sources,
         ):
@@ -645,9 +643,8 @@ def extract_ips_from_log(
     """
     Extracts IPs whose failed-login occurrences reach the threshold.
 
-    Without a window, counts source IPs from supported failed-password
-    and invalid-user events. With a window, counts structured failed
-    events with timestamps, grouped by source IP.
+    Both modes count failed-password and invalid-user events by source IP.
+    Only timestamped attempts can qualify an address in window mode.
 
     Args:
         log_path (str): Path to the UTF-8 log file.
