@@ -89,6 +89,23 @@ def save(path, rows):
         writer.writerows(rows)
 
 
+def checkout_commit():
+    if not (ROOT / ".git").exists():
+        return None
+    try:
+        return subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True,
+            stderr=subprocess.DEVNULL,
+        ).strip()
+    except (OSError, subprocess.CalledProcessError):
+        return None
+
+
+def cpu_model(cpuinfo):
+    return next((s for s in cpuinfo.splitlines() if s.startswith("model name")),
+                platform.machine())
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("destination", type=Path)
@@ -109,11 +126,9 @@ def main():
     dest = args.destination.resolve()
     dest.mkdir(mode=0o700)
     metadata = dict(python=sys.version, platform=platform.platform(), command=sys.argv,
-                    cpu=next(s for s in Path("/proc/cpuinfo").read_text().splitlines()
-                             if s.startswith("model name")),
+                    cpu=cpu_model(Path("/proc/cpuinfo").read_text()),
                     ram=Path("/proc/meminfo").read_text().splitlines()[0],
-                    commit=subprocess.check_output(["git", "rev-parse", "HEAD"],
-                                                   cwd=ROOT, text=True).strip())
+                    commit=checkout_commit())
     (dest / "environment.json").write_text(json.dumps(metadata, indent=2))
     runs, summaries = [], []
     with tempfile.TemporaryDirectory(dir=dest) as tmp:

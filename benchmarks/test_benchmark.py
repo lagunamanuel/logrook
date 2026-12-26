@@ -4,6 +4,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from benchmarks import benchmark
 from benchmarks.benchmark import generate
 from logsentry.parser import analyze_log
 
@@ -18,6 +19,12 @@ def test_synthetic_counts_and_repeatability(tmp_path):
         summaries = analyze_log(log)
         assert len(summaries) == addresses
         assert sum(item.total_attempts for item in summaries) == 100
+
+
+def test_metadata_without_git_or_model_name(tmp_path, monkeypatch):
+    monkeypatch.setattr(benchmark, "ROOT", tmp_path)
+    assert benchmark.checkout_commit() is None
+    assert benchmark.cpu_model("processor : 0\n") == benchmark.platform.machine()
 
 
 def test_small_matrix(tmp_path):
