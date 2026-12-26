@@ -26,6 +26,7 @@ def check_metadata(raw):
     assert metadata["Name"] == project["name"]
     assert metadata["Version"] == project["version"]
     assert metadata["Requires-Python"] == project["requires-python"]
+    assert metadata.get_all("Requires-Dist") == project["dependencies"]
     assert metadata["License-Expression"] == project["license"]
     assert metadata["License-File"] == "LICENSE"
     assert metadata["Description-Content-Type"] == "text/markdown"

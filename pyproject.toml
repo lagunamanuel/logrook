@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "logsentry"
-version = "1.6.3"
+version = "1.6.4"
 description = "Lightweight CLI for local SSH authentication log analysis with optional VirusTotal enrichment"
 readme = "README-PyPI.md"
 requires-python = ">=3.9"
@@ -36,7 +36,7 @@ classifiers = [
     "Topic :: System :: Systems Administration",
     "Topic :: Utilities",
 ]
-dependencies = ["requests"]
+dependencies = ["requests>=2.32.4"]
 
 [project.urls]
 Homepage = "https://github.com/lagunamanuel/logsentry"

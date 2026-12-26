@@ -204,7 +204,8 @@ def test_main_local_scan_and_csv(
     assert "Global attempts" in output
     assert ("Window attempts" in output) == bool(extra_args)
     assert "Skipping VirusTotal" not in output
-    assert f"[SCAN] Found {len(expected_ips)} unique IPs." in captured.out
+    label = "IP" if len(expected_ips) == 1 else "IPs"
+    assert f"[SCAN] Found {len(expected_ips)} unique {label}." in captured.out
     assert "[FILE] Results exported to " in captured.out
     assert "[DONE] Elapsed time: 1:01:01" in captured.out
     assert (

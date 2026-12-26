@@ -5,12 +5,11 @@ import pytest
 from logsentry import parser as log_parser
 
 
-def _final_entries(lines, *, capture_sources=True, window_mode=False):
+def _final_entries(lines, *, capture_sources=True):
     """Apply replacement identifiers without recreating correlation rules."""
     entries = {}
     for entry in log_parser._iter_failed_entries(
         iter(lines),
-        window_mode=window_mode,
         capture_sources=capture_sources,
     ):
         if entry.replaced_line_number is not None:
@@ -261,7 +260,7 @@ def test_disabled_capture_keeps_correlation_without_source_objects(
     options = {} if capture is None else {"capture_sources": capture}
 
     entries = list(log_parser._iter_failed_entries(
-        iter(lines), window_mode=False, **options,
+        iter(lines), **options,
     ))
 
     assert len(entries) == 2
@@ -270,14 +269,23 @@ def test_disabled_capture_keeps_correlation_without_source_objects(
     assert [e.sources for e in entries] == [(), ()]
 
 
-def test_window_mode_keeps_its_existing_event_eligibility():
-    """Adding provenance must not make non-password failures count globally."""
-    text = (
-        "2026-07-20T08:00:00 srv sshd[1]: "
-        "Failed publickey for root from 8.8.8.8 port 45001 ssh2"
-    )
-
-    assert _final_entries([text + "\n"], window_mode=False) == []
-    entries = _final_entries([text + "\n"], window_mode=True)
-    assert len(entries) == 1
-    assert _sources(entries[0]) == [(1, text)]
+@pytest.mark.parametrize("window", [None, 60])
+def test_window_does_not_change_counted_methods(tmp_path, window):
+    log = tmp_path / "auth.log"
+    prefix = "2026-07-20T08:00:00 srv sshd[1]: "
+    lines = [
+        prefix + "Failed publickey for root from 8.8.8.8 port 45001 ssh2",
+        prefix + "Failed password for root from 8.8.8.8 port 45001 ssh2",
+        prefix + "Invalid user guest from 8.8.8.8 port 45002",
+        prefix + "Failed passwordless for root from 8.8.8.8 port 45003 ssh2",
+    ]
+    log.write_text("\n".join(lines), encoding="utf-8")
+    assert log_parser.analyze_log(log, 3, window_seconds=window) == []
+    summary, = log_parser.analyze_log(log, 2, window_seconds=window, evidence_limit=None)
+    assert summary.total_attempts == 2
+    assert summary.users == {"root": 1, "guest": 1}
+    if window:
+        assert summary.window.attempts == 2
+    assert [_sources(a) for a in summary.evidence.attempts] == [
+        [(2, lines[1])], [(3, lines[2])],
+    ]

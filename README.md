@@ -18,6 +18,8 @@
   <a href="#display-modes">Display modes</a> ·
   <a href="#inspect-the-counted-attempts">Evidence</a> ·
   <a href="#results-and-export">Results</a> ·
+  <a href="#performance-and-benchmarks">Benchmarks</a> ·
+  <a href="#security">Security</a> ·
   <a href="#scope-and-limitations">Limitations</a>
 </p>
 
@@ -67,7 +69,7 @@ Starting with **1.6.2**, download the `.deb` from
 From the download directory, use the actual filename:
 
 ```bash
-sudo apt install ./logsentry_1.6.3-1_all.deb
+sudo apt install ./logsentry_1.6.4-1_all.deb
 ```
 
 APT installs the dependencies. This is a standalone package distributed
@@ -444,9 +446,16 @@ in the report (`N/A` in CSV, `error` in JSON). A second interrupt during
 saving is not intercepted.
 
 **File handling.** With no completed results, files remain untouched.
-Otherwise each export replaces existing contents. Writes are **not atomic**:
-a failed write may leave a partial file. On a file I/O error, LogSentry
-reports the affected path and tries the remaining destinations.
+Each report is written to a temporary file in the destination directory,
+then published by atomic replacement. A write failure or interruption before
+replacement leaves the previous report intact. This applies per file and
+does not guarantee durability after power loss. On a file I/O error,
+LogSentry reports the affected path and tries the remaining destinations.
+
+Use a trusted, writable directory. Existing destinations must be regular
+files with a single hard link. Symbolic links and special files are rejected.
+On POSIX systems, new and replaced reports belong to the writing user
+with mode `0600`. Previous sharing permissions are not preserved.
 
 <details>
 <summary>CSV fields and import notes</summary>
@@ -526,6 +535,23 @@ Undated attempts contribute to global totals, not dates or windows. Mixed timezo
 
 </details>
 
+## Performance and benchmarks
+
+In a local run, LogSentry processed **1 million synthetic lines in 5.585 seconds**
+with **66.25 MiB peak resident memory**. The input contained 100,000 failed
+SSH attempts (two lines each) from eight IPs and 800,000 unrelated records.
+
+![Median elapsed time and peak resident memory for six input sizes, from 1,000 to 1 million lines](benchmarks/results/scaling.svg)
+
+Medians of five runs after one warm-up on Fedora Linux, Intel Core i5-12500H,
+Python 3.15.3, commit `06440a6`. Timing includes CLI startup and formatting
+with output redirected. VirusTotal, evidence and file exports were off.
+Results depend on hardware, log composition and options.
+
+[Compare modes and memory use](benchmarks/README.md#reference-results) ·
+[Reproduce the measurements](benchmarks/README.md) ·
+[Raw scaling data](benchmarks/results/basic.csv)
+
 ## Scope and limitations
 
 - **Forensic scope.** LogSentry supports forensic triage. It does not acquire evidence, verify source file integrity, establish chain of custody or confirm a compromise.
@@ -539,6 +565,11 @@ Undated attempts contribute to global totals, not dates or windows. Mixed timezo
 <summary>Counting, correlation and timestamps</summary>
 
 LogSentry recognizes both `sshd[PID]` and `sshd-session[PID]` when correlating SSH log entries.
+
+**Counting change in 1.6.4:** `-w` now uses the same `Failed password` and
+`Invalid user` records as whole-file analysis. Earlier windowed scans could
+also count other failures such as `Failed publickey`. Reanalyzing those logs
+may produce lower totals or fewer qualifying addresses.
 
 An `Invalid user` entry and a matching `Failed password for invalid user` entry count as one attempt when host, SSH PID, username and normalized IP match, the timestamps are at most five seconds apart, and neither connection closure nor conflicting ports prevents correlation. Unmatched entries count separately. A correlated pair uses the password-failure timestamp; distinct attempts can share a timestamp.
 
@@ -568,6 +599,8 @@ python -m pytest -q
 ```
 
 Tests mock HTTP requests: no API key, network access or VT quota is needed.
+On Linux, the suite includes short benchmark checks. The full performance
+measurements are separate and do not run in CI.
 
 <details>
 <summary>Continuous integration and packaging</summary>
@@ -588,6 +621,13 @@ environment must have a required reviewer to pause for production approval.
 </details>
 
 **Future direction:** correlate successful logins with preceding failures, support explicit syslog years and make rotated logs easier to analyze. Any future MITRE ATT&CK mappings would describe rule associations without claiming a confirmed attack.
+
+## Security
+
+[Report a security issue privately](https://github.com/lagunamanuel/logsentry/security/advisories/new).
+Use synthetic examples and keep API keys, authentication logs and unredacted
+reports out of public issues. See the [security policy](SECURITY.md) for
+supported versions and coordinated disclosure.
 
 ## License
 

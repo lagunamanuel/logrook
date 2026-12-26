@@ -1,3 +1,12 @@
+logsentry (1.6.4-1) unstable; urgency=medium
+
+  * New upstream release for the standalone package.
+  * Replace reports atomically with private permissions on POSIX.
+  * Count the same SSH failure types with and without a time window.
+  * Align installed Python metadata with the APT dependency on python3-requests.
+
+ -- Manuel Laguna Martinez <lagunamanuel8@gmail.com>  Sat, 26 Dec 2026 22:10:49 +0100
+
 logsentry (1.6.3-1) unstable; urgency=medium
 
   * Initial release. (Closes: #1158675)

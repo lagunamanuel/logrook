@@ -1,0 +1,18 @@
+Description: Let APT manage the version of python3-requests
+ The PyPI minimum is an upstream installation policy. Debian and Ubuntu
+ maintain their own package revisions, including backported fixes. Match
+ the installed Python metadata to the dependency declared in debian/control.
+Forwarded: not-needed
+Last-Update: 2026-12-26
+
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -36,7 +36,7 @@
+     "Topic :: System :: Systems Administration",
+     "Topic :: Utilities",
+ ]
+-dependencies = ["requests>=2.32.4"]
++dependencies = ["requests"]
+
+ [project.urls]
+ Homepage = "https://github.com/lagunamanuel/logsentry"
