@@ -1,4 +1,4 @@
-.TH LOGSENTRY 1 "2026-12-21" "LogSentry" "User Commands"
+.TH LOGSENTRY 1 "2026-12-26" "LogSentry" "User Commands"
 .SH NAME
 logsentry \- analyze failed SSH authentication attempts in a local log
 .SH SYNOPSIS
@@ -21,6 +21,8 @@ reads one UTF-8 log file and groups failed SSH logins by source IP address.
 It reports the number of attempts, targeted accounts and available timestamps
 for each address that meets the threshold.
 Analysis runs locally unless a VirusTotal option is given.
+Both whole-file and windowed analysis count failed passwords and invalid
+users. Other failures such as failed public-key authentication are excluded.
 .PP
 LogSentry recognizes both
 .B sshd[PID]

@@ -6,6 +6,8 @@ trace each count back to the original log lines.
 
 [Usage guide](https://github.com/lagunamanuel/logsentry#readme) ·
 [CSV and JSON formats](https://github.com/lagunamanuel/logsentry#results-and-export) ·
+[Benchmarks](https://github.com/lagunamanuel/logsentry/tree/main/benchmarks) ·
+[Security policy](https://github.com/lagunamanuel/logsentry/security/policy) ·
 [Releases](https://github.com/lagunamanuel/logsentry/releases) ·
 [Report an issue](https://github.com/lagunamanuel/logsentry/issues)
 
@@ -58,6 +60,10 @@ source lines.
   LogSentry sends eligible public IPs, keeping usernames and log lines local.
 - **Review exports before sharing.** Evidence includes the log path and
   original text. Collecting evidence uses extra memory, even with `-e`.
+- **Choose a trusted, writable directory.** Reports are replaced atomically
+  per file. On POSIX, new and replaced reports have mode `0600`; previous
+  sharing permissions are lost. Symlinks, special files and files with
+  multiple hard links are rejected.
 - **Check the dates.** For syslog timestamps without a year, LogSentry
   assumes the current year and warns you. It does not infer year rollover.
 - Counts and reputation help prioritize investigation. Neither confirms a compromise.
