@@ -831,6 +831,7 @@ def test_main_help_shows_rook_head_version_and_grouped_options(
     assert "VIRUSTOTAL AND DISPLAY" in output
     assert "OUTPUT" in output
     assert "EXAMPLES" in output
+    assert "--ip 192.0.2.42 --ip 2001:db8::7" in output
     assert "--vt" in output
     assert "--vt-premium" in output
     assert "\x1b[36mINPUT AND DETECTION:\x1b[0m" in output

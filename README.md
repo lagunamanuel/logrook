@@ -149,7 +149,7 @@ logrook -l auth.log
 **Inspect the source lines behind selected results:**
 
 ```bash
-logrook -l auth.log --ip 8.8.8.8 -e
+logrook --demo --ip 192.0.2.42 -e
 ```
 
 **Save the same findings for a spreadsheet and a script:**
@@ -224,13 +224,13 @@ logrook -l auth.log -t 5 -w 60
 
 ```bash
 # Analyze one IPv6 address.
-logrook -l auth.log --ip 2001:db8::1
+logrook -l auth.log --ip 2001:db8::7
 
 # Analyze one IPv4 address.
-logrook -l auth.log --ip 8.8.8.8
+logrook -l auth.log --ip 192.0.2.42
 
 # Select multiple addresses while keeping threshold and window conditions.
-logrook -l auth.log --ip 8.8.8.8 --ip 2001:db8::1 -t 5 -w 60
+logrook -l auth.log --ip 192.0.2.42 --ip 2001:db8::7 -t 5 -w 60
 ```
 
 Without `--ip`, LogRook considers both address families. Repeat `--ip`
@@ -254,10 +254,10 @@ or bracketed ports. IPv4 octets must have no leading zeros.
 logrook -l auth.log -e
 
 # Inspect a sample from the selected activity window for one IP.
-logrook -l auth.log --ip 8.8.8.8 -t 5 -w 60 -e
+logrook -l auth.log --ip 192.0.2.42 -t 5 -w 60 -e
 
 # Show every counted attempt in that scope.
-logrook -l auth.log --ip 8.8.8.8 -t 5 -w 60 --evidence-all
+logrook -l auth.log --ip 192.0.2.42 -t 5 -w 60 --evidence-all
 ```
 
 <p align="center">
@@ -345,7 +345,7 @@ logrook -l auth.log --vt --local-first -o results.csv
 logrook -l auth.log -e -o evidence.csv
 
 # Export every attempt in the selected window for one IP.
-logrook -l auth.log --ip 8.8.8.8 -t 5 -w 60 --evidence-all -o evidence-all.csv
+logrook -l auth.log --ip 192.0.2.42 -t 5 -w 60 --evidence-all -o evidence-all.csv
 ```
 
 Filenames ending in `.json` (case-insensitive) produce UTF-8 JSON.
