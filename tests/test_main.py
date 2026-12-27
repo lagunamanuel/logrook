@@ -249,8 +249,12 @@ def test_evaluate_vt_data_rejects_invalid_counts(capsys, malicious):
     assert "VirusTotal: clean" not in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("malicious", [0, 3])
-def test_evaluate_vt_data_preserves_valid_counts(capsys, malicious):
+@pytest.mark.parametrize("malicious, label", [
+    (0, "0 engines flagged"),
+    (1, "1 engine flagged"),
+    (3, "3 engines flagged"),
+])
+def test_evaluate_vt_data_preserves_valid_counts(capsys, malicious, label):
     """Valid zero and positive detection counts should retain their meaning."""
     vt_data = {
         "data": {
@@ -264,10 +268,9 @@ def test_evaluate_vt_data_preserves_valid_counts(capsys, malicious):
 
     assert result == {"ip": "8.8.8.8", "malicious_engines": malicious}
     output = capsys.readouterr().out
-    if malicious == 0:
-        assert "VirusTotal: clean" in output
-    else:
-        assert "3 engines flagged as malicious" in output
+    assert f"IP 8.8.8.8 -> VirusTotal: {label}\n" in output
+    assert "clean" not in output
+    assert "Suspicious IP detected" not in output
 
 
 def test_main_exports_failed_vt_lookup_as_unavailable(tmp_path, monkeypatch):

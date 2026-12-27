@@ -22,6 +22,14 @@ from logrook.terminal import (
 )
 
 
+def _vt_status(malicious) -> str:
+    """Report the observed count without assigning an IP safety verdict."""
+    if malicious == "N/A":
+        return "N/A - valid data unavailable"
+    engine_label = "engine" if malicious == 1 else "engines"
+    return f"{malicious} {engine_label} flagged"
+
+
 def report_vt_result(result: dict) -> None:
     """
     Prints the legacy standalone evaluation messages.
@@ -39,13 +47,8 @@ def report_vt_result(result: dict) -> None:
             f"[!] Error: Could not retrieve valid "
             f"VirusTotal data for {ip}"
         )
-    elif malicious > 0:
-        print(
-            f"[!] Suspicious IP detected: {ip} -> "
-            f"VirusTotal: {malicious} engines flagged as malicious"
-        )
     else:
-        print(f"[-] IP {ip} -> VirusTotal: clean")
+        print(f"[VT] IP {ip} -> VirusTotal: {_vt_status(malicious)}")
 
 
 class _IPBox:
@@ -151,11 +154,7 @@ class _LookupBox:
         Args:
             malicious (int or str): Valid engine count or 'N/A'.
         """
-        if malicious == "N/A":
-            self._status = "N/A - valid data unavailable"
-        else:
-            engine_label = "engine" if malicious == 1 else "engines"
-            self._status = f"{malicious} {engine_label} flagged"
+        self._status = _vt_status(malicious)
 
     def __exit__(self, exc_type, exc_value, traceback) -> bool:
         """
