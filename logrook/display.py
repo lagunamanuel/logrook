@@ -18,6 +18,7 @@ from logrook.terminal import (
     TerminalCapabilities,
     colorize,
     detect_terminal,
+    safe_text,
 )
 
 
@@ -31,7 +32,7 @@ def report_vt_result(result: dict) -> None:
     Args:
         result (dict): Normalized IP and malicious-engine count or 'N/A'.
     """
-    ip = result["ip"]
+    ip = safe_text(result["ip"])
     malicious = result["malicious_engines"]
     if malicious == "N/A":
         print(
@@ -262,7 +263,7 @@ class ConsoleDisplay:
                 flush=True,
             )
         self._section("[SCAN] ANALYSIS")
-        print(f"File        {log_path}", file=self._stream)
+        print(f"File        {safe_text(log_path)}", file=self._stream)
         mode = (
             f"{window_seconds}-second window"
             if window_seconds is not None
@@ -403,7 +404,7 @@ class ConsoleDisplay:
     def exported(self, path: str) -> None:
         """Reports a successfully written export."""
         print(file=self._stream)
-        self._message(f"[FILE] Results exported to {path}", "cyan")
+        self._message(f"[FILE] Results exported to {safe_text(path)}", "cyan")
 
     def export_size(self, file_format: str, size: int) -> None:
         """Displays the size of a successfully written export."""
@@ -419,7 +420,7 @@ class ConsoleDisplay:
     ) -> None:
         """Reports an unavailable file size without treating export as failed."""
         self._message(
-            f"[WARN] Could not determine {file_format} size: {error}",
+            f"[WARN] Could not determine {file_format} size: {safe_text(str(error))}",
             "yellow",
             error=True,
         )

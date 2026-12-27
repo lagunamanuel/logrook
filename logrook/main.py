@@ -6,6 +6,7 @@ from logrook.cli import build_parser, validate_args
 from logrook.display import ConsoleDisplay, report_vt_result
 from logrook.parser import AnalysisDiagnostics, analyze_log, is_public_ip
 from logrook.reporter import json_report, json_result, result_rows
+from logrook.terminal import safe_text
 
 def _export_results(
         args,
@@ -65,7 +66,7 @@ def _export_results(
 
         except OSError as exc:
             print(
-                f"[ERROR] Cannot write {file_format} file '{path}': {exc}",
+                f"[ERROR] Cannot write {file_format} file '{safe_text(path)}': {safe_text(str(exc))}",
                 file=sys.stderr,
             )
             success = False
@@ -127,10 +128,10 @@ def main() -> None:
     except (OSError, UnicodeDecodeError) as exc:
         parser.exit(
             1,
-            f"[ERROR] Cannot read log file '{args.log}': {exc}\n",
+            f"[ERROR] Cannot read log file '{safe_text(args.log)}': {safe_text(str(exc))}\n",
         )
     except ValueError as exc:
-        parser.exit(2, f"[ERROR] {exc}\n")
+        parser.exit(2, f"[ERROR] {safe_text(str(exc))}\n")
 
     if diagnostics.assumed_year is not None:
         display.warn_assumed_year(diagnostics.assumed_year)

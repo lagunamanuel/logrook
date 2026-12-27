@@ -74,6 +74,15 @@ def test_check_ip_invalid_json_returns_empty_dict(mock_get, monkeypatch, capsys)
     assert "[!] Error:" in capsys.readouterr().out
 
 
+@patch("logrook.api.requests.get")
+def test_request_error_does_not_echo_credentials_or_control_chars(mock_get, monkeypatch, capsys):
+    monkeypatch.setenv("VT_API_KEY", "fake_key")
+    mock_get.side_effect = requests.exceptions.RequestException("fake_key\x1b")
+    assert check_ip_virustotal("192.0.2.42") == {}
+    out = capsys.readouterr().out
+    assert "[!] Error:" in out and "fake_key" not in out and "\x1b" not in out
+
+
 @pytest.mark.parametrize("payload", [None, [], "unexpected"])
 @patch("logrook.api.requests.get")
 def test_check_ip_rejects_non_object_json(
