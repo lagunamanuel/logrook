@@ -300,6 +300,7 @@ def test_ipv6_enrichment_only_sends_public_normalized_ips(scan_files, monkeypatc
             f"https://www.virustotal.com/api/v3/ip_addresses/{ip}",
             headers={"accept": "application/json", "x-apikey": "fake_key"},
             timeout=(5, 20),
+            allow_redirects=False,
         )
         for ip in public
     ]

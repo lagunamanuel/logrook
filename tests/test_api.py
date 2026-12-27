@@ -25,16 +25,20 @@ def test_check_ip_success(mock_get, monkeypatch):
     assert mock_get.call_args.kwargs["timeout"] == (5, 20)
 
 
+@pytest.mark.parametrize("status", [301, 302, 307, 308, 404])
 @patch("logrook.api.requests.get")
-def test_check_ip_api_error(mock_get, monkeypatch):
+def test_check_ip_api_error(mock_get, monkeypatch, status):
     """Should return an empty dict when the API responds with a non-200 status."""
     monkeypatch.setenv("VT_API_KEY", "fake_key")
     mock_response = Mock()
-    mock_response.status_code = 404
+    mock_response.status_code = status
     mock_get.return_value = mock_response
 
     result = check_ip_virustotal("1.2.3.4")
     assert result == {}
+    mock_get.assert_called_once()
+    assert mock_get.call_args.kwargs.get("allow_redirects") is False
+    mock_response.json.assert_not_called()
 
 @pytest.mark.parametrize(
     "error",

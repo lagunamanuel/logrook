@@ -62,7 +62,10 @@ def check_ip_virustotal(ip_address: str, *, quiet: bool = False) -> dict:
     }
 
     try:
-        response = requests.get(url, headers=headers, timeout=VT_TIMEOUT)
+        # Keep the custom API key header on the configured endpoint only.
+        response = requests.get(
+            url, headers=headers, timeout=VT_TIMEOUT, allow_redirects=False,
+        )
 
         if response.status_code != 200:
             if not quiet:
