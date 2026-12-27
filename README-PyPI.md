@@ -1,4 +1,4 @@
-![LogRook](https://raw.githubusercontent.com/lagunamanuel/logrook/v1.6.5/docs/screenshots/banner.png)
+![LogRook](https://raw.githubusercontent.com/lagunamanuel/logrook/v1.6.6/docs/screenshots/banner.png)
 
 **Investigate failed SSH logins from the terminal.** LogRook groups attempts
 by IPv4 or IPv6 address, shows which accounts were targeted and lets you
