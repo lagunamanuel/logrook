@@ -18,7 +18,16 @@ from logrook.terminal import (
     TerminalCapabilities,
     colorize,
     detect_terminal,
+    safe_text,
 )
+
+
+def _vt_status(malicious) -> str:
+    """Report the observed count without assigning an IP safety verdict."""
+    if malicious == "N/A":
+        return "N/A - valid data unavailable"
+    engine_label = "engine" if malicious == 1 else "engines"
+    return f"{malicious} {engine_label} flagged"
 
 
 def report_vt_result(result: dict) -> None:
@@ -31,20 +40,15 @@ def report_vt_result(result: dict) -> None:
     Args:
         result (dict): Normalized IP and malicious-engine count or 'N/A'.
     """
-    ip = result["ip"]
+    ip = safe_text(result["ip"])
     malicious = result["malicious_engines"]
     if malicious == "N/A":
         print(
             f"[!] Error: Could not retrieve valid "
             f"VirusTotal data for {ip}"
         )
-    elif malicious > 0:
-        print(
-            f"[!] Suspicious IP detected: {ip} -> "
-            f"VirusTotal: {malicious} engines flagged as malicious"
-        )
     else:
-        print(f"[-] IP {ip} -> VirusTotal: clean")
+        print(f"[VT] IP {ip} -> VirusTotal: {_vt_status(malicious)}")
 
 
 class _IPBox:
@@ -150,11 +154,7 @@ class _LookupBox:
         Args:
             malicious (int or str): Valid engine count or 'N/A'.
         """
-        if malicious == "N/A":
-            self._status = "N/A - valid data unavailable"
-        else:
-            engine_label = "engine" if malicious == 1 else "engines"
-            self._status = f"{malicious} {engine_label} flagged"
+        self._status = _vt_status(malicious)
 
     def __exit__(self, exc_type, exc_value, traceback) -> bool:
         """
@@ -262,7 +262,7 @@ class ConsoleDisplay:
                 flush=True,
             )
         self._section("[SCAN] ANALYSIS")
-        print(f"File        {log_path}", file=self._stream)
+        print(f"File        {safe_text(log_path)}", file=self._stream)
         mode = (
             f"{window_seconds}-second window"
             if window_seconds is not None
@@ -403,7 +403,7 @@ class ConsoleDisplay:
     def exported(self, path: str) -> None:
         """Reports a successfully written export."""
         print(file=self._stream)
-        self._message(f"[FILE] Results exported to {path}", "cyan")
+        self._message(f"[FILE] Results exported to {safe_text(path)}", "cyan")
 
     def export_size(self, file_format: str, size: int) -> None:
         """Displays the size of a successfully written export."""
@@ -419,7 +419,7 @@ class ConsoleDisplay:
     ) -> None:
         """Reports an unavailable file size without treating export as failed."""
         self._message(
-            f"[WARN] Could not determine {file_format} size: {error}",
+            f"[WARN] Could not determine {file_format} size: {safe_text(str(error))}",
             "yellow",
             error=True,
         )

@@ -2,11 +2,17 @@
 Terminal capabilities, ANSI colors and active-line animation.
 """
 
+import json
 import os
 import shutil
 import threading
 from dataclasses import dataclass
 from typing import Callable, Optional, TextIO
+
+
+def safe_text(value: str) -> str:
+    """Escape untrusted text for terminal output only, without JSON quotes."""
+    return json.dumps(value, ensure_ascii=True)[1:-1]
 
 
 @dataclass(frozen=True)

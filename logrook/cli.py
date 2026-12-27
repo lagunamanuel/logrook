@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Optional
 from logrook.branding import render_banner
 from logrook.parser import normalize_ip
-from logrook.terminal import colorize, detect_terminal
+from logrook.terminal import colorize, detect_terminal, safe_text
 
 
 class LogRookArgumentParser(argparse.ArgumentParser):
@@ -69,7 +69,7 @@ class LogRookArgumentParser(argparse.ArgumentParser):
             SystemExit: With status 2 after displaying usage and the error.
         """
         self.print_usage(sys.stderr)
-        self.exit(2, f"[ERROR] {message}\n")
+        self.exit(2, f"[ERROR] {safe_text(message)}\n")
 
     def exit(
         self,
@@ -124,6 +124,7 @@ def build_parser() -> LogRookArgumentParser:
         LogRookArgumentParser: Parser with supported options and help.
     """
     parser = LogRookArgumentParser(
+        prog="logrook",
         description=(
             "Analyze SSH authentication failures locally, "
             "with optional VirusTotal enrichment."
@@ -135,8 +136,8 @@ def build_parser() -> LogRookArgumentParser:
             "  logrook -l auth.log\n"
             "  logrook -l auth.log -t 5 -w 300 -o results.csv\n"
             "  logrook -l auth.log --vt --local-first -o results.csv\n"
-            "  logrook -l auth.log --ip 8.8.8.8 --ip 1.1.1.1\n"
-            "  logrook -l auth.log --ip 8.8.8.8 -e\n"
+            "  logrook --demo --ip 192.0.2.42 --ip 2001:db8::7\n"
+            "  logrook --demo --ip 192.0.2.42 -e\n"
             "  logrook -l auth.log -t 5 -w 60 --evidence-all\n"
             "\n"
             "Local analysis is the default.\n"
@@ -286,7 +287,7 @@ def validate_args(
         except ValueError as exc:
             parser.exit(
                 2,
-                f"[ERROR] --ip requires valid IPv4 or IPv6 addresses: {exc}\n",
+                f"[ERROR] --ip requires valid IPv4 or IPv6 addresses: {safe_text(str(exc))}\n",
             )
     if args.output:
         destinations = []
@@ -308,13 +309,13 @@ def validate_args(
                 if any(_same_path(path, other) for other in destinations):
                     parser.exit(
                         2,
-                        f"[ERROR] Duplicate output destination: {path!r}\n",
+                        f"[ERROR] Duplicate output destination: '{safe_text(path)}'\n",
                     )
 
                 destinations.append(path)
 
         except OSError as exc:
-            parser.exit(2, f"[ERROR] Cannot compare input/output paths: {exc}\n")
+            parser.exit(2, f"[ERROR] Cannot compare input/output paths: {safe_text(str(exc))}\n")
 
     if args.vt_mode is not None and not os.environ.get("VT_API_KEY"):
         parser.exit(

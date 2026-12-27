@@ -131,7 +131,7 @@ jobs:
           cd "$work_dir"
           for attempt in {1..5}; do
             printf '%s\n' \
-              "2026-07-20T08:00:00 srv sshd[$attempt]: Failed password for root from 1.1.1.1 port 45678 ssh2"
+              "2026-07-20T08:00:00 srv sshd[$attempt]: Failed password for root from 192.0.2.42 port 45678 ssh2"
           done > test.log
 
           "$RUNNER_TEMP/smoke-env/bin/python" -I -c \
@@ -158,7 +158,7 @@ jobs:
 
           assert len(rows) == 1
           row = rows[0]
-          assert row["ip"] == "1.1.1.1"
+          assert row["ip"] == "192.0.2.42"
           assert row["malicious_engines"] == "N/A"
           assert row["total_attempts"] == "5"
           assert json.loads(row["users"]) == {"root": 5}

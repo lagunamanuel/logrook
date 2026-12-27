@@ -1,4 +1,4 @@
-![LogRook](https://raw.githubusercontent.com/lagunamanuel/logrook/v1.6.5/docs/screenshots/banner.png)
+![LogRook](https://raw.githubusercontent.com/lagunamanuel/logrook/v1.6.6/docs/screenshots/banner.png)
 
 **Investigate failed SSH logins from the terminal.** LogRook groups attempts
 by IPv4 or IPv6 address, shows which accounts were targeted and lets you
@@ -46,11 +46,10 @@ logrook -l auth.log -t 5 -w 60 -e
 logrook -l auth.log -t 5 -w 60 -e -o attempts.csv -o report.json
 ```
 
-**Reading the evidence:** in this [Loghub sample](https://github.com/logpai/loghub/tree/master/OpenSSH),
-one IP accounts for 286 attempts across the file. The selected window
-contains 32. The five examples below include line numbers for verification.
+**Reading the evidence:** run `logrook --demo -w 60 -e` to inspect five
+of seven attempts in the selected window, with source line numbers.
 
-![LogRook terminal showing five of 32 attempts in a 60-second window](https://raw.githubusercontent.com/lagunamanuel/logrook/v1.6.5/docs/screenshots/evidence.png)
+![LogRook terminal showing five of seven attempts in a 60-second window](https://raw.githubusercontent.com/lagunamanuel/logrook/v1.6.6/docs/screenshots/evidence.png)
 
 Use `--ip` repeatedly to select specific addresses. Use `--evidence-all`
 to include every counted attempt in the selected scope. Matching
@@ -62,8 +61,14 @@ source lines.
 - **Local by default.** No API key or network connection is required for analysis.
   `--vt` or `--vt-premium` enables VirusTotal lookups with `VT_API_KEY`.
   LogRook sends eligible public IPs, keeping usernames and log lines local.
+  VirusTotal [adds queried indicators to its community dataset](https://docs.virustotal.com/reference/ip-info).
+  Keep sensitive IPs local. The [public API](https://docs.virustotal.com/reference/public-vs-premium-api)
+  prohibits use in commercial products or services and in business workflows
+  that do not contribute new files. LogRook only queries reports.
+  Keep keys out of shell history and shared files.
 - **Review exports before sharing.** Evidence includes the log path and
   original text. Collecting evidence uses extra memory, even with `-e`.
+  Import CSV columns as text to prevent spreadsheet formula evaluation.
 - **Choose a trusted, writable directory.** Reports are replaced atomically
   per file. On POSIX, new and replaced reports have mode `0600`; previous
   sharing permissions are lost. Symlinks, special files and files with

@@ -19,10 +19,10 @@ SYSLOG_TIMESTAMP = re.compile(r'^(' + '|'.join(MONTHS) + r')\s+(\d{1,2})\s+(\d{2
 ISO_TIMESTAMP = re.compile(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?')
 
 # Matches failed/accepted SSH authentication lines, capturing username and IP:
-#   "Failed password for root from 1.2.3.4"
-#   "Failed password for invalid user admin from 1.2.3.4"
-#   "Accepted publickey for manuel from 1.2.3.4"
-#   "Invalid user admin from 1.2.3.4"
+#   "Failed password for root from 192.0.2.42"
+#   "Failed password for invalid user admin from 192.0.2.42"
+#   "Accepted publickey for deploy from 192.0.2.42"
+#   "Invalid user admin from 192.0.2.42"
 # Capture the complete source token; parse_event validates and normalizes it.
 EVENT_PATTERN = re.compile(
     r'(?:(?P<kind>Failed|Accepted) \S+ for (?:invalid user )?|Invalid user )'

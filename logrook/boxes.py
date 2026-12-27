@@ -2,28 +2,11 @@
 Pure formatting of authentication context and fixed-width box fields.
 """
 
-import json
 import textwrap
 from typing import Optional
 
 from logrook.parser import IPSummary
-from logrook.terminal import colorize
-
-
-def _safe_text(value: str) -> str:
-    """
-    Escapes text for safe and predictable terminal rendering.
-
-    Represents control and non-ASCII characters as escaped sequences,
-    preventing log contents from being interpreted as terminal commands.
-
-    Args:
-        value (str): Untrusted text to display.
-
-    Returns:
-        str: Escaped text without surrounding JSON quotes.
-    """
-    return json.dumps(value, ensure_ascii=True)[1:-1]
+from logrook.terminal import colorize, safe_text as _safe_text
 
 
 def _format_users(users: dict) -> str:

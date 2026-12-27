@@ -58,6 +58,18 @@ cover/
 # Django stuff:
 *.log
 !examples/auth.log
+# Local SSH inputs, rotated logs and evidence. Keep benchmark data tracked.
+*.log.[0-9]*
+*.log.gz
+secure
+secure-[0-9]*
+/logs-locales/
+/local-data/
+/reports/
+/evidence/
+/*.csv
+/*.json
+.logrook-*
 local_settings.py
 db.sqlite3
 db.sqlite3-journal
@@ -150,6 +162,13 @@ activemq-data/
 
 # Environments
 .env
+.env.*
+!/.env.example
+.netrc
+*.key
+*.pem
+id_rsa
+id_ed25519
 .envrc
 .venv
 env/

@@ -6,6 +6,46 @@ from logrook.display import ConsoleDisplay
 from logrook.main import main
 
 
+def test_terminal_escapes_paths_without_changing_files_or_evidence(tmp_path, monkeypatch, capsys):
+    import json
+
+    monkeypatch.chdir(tmp_path)
+    log = "input\t\u202e.log"
+    report = "output\x1b.json"
+    (tmp_path / log).write_text(
+        "sshd[1]: Failed password for root from 192.0.2.42 port 22 ssh2\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr("sys.argv", ["logrook", "-l", log, "-t", "1", "-e", "-o", report])
+    main()
+    out = capsys.readouterr().out
+    assert r"File        input\t\u202e.log" in out
+    assert r"Results exported to output\u001b.json" in out
+    assert log not in out and report not in out
+    data = json.loads((tmp_path / report).read_text(encoding="utf-8"))
+    assert data["results"][0]["evidence"]["log_path"] == log
+
+
+@pytest.mark.parametrize("args", [
+    ["-l", "missing\x1b.log"],
+    ["--demo", "--unknown\x1b"],
+    ["--demo", "-o", "missing/out\x1b.csv"],
+])
+def test_external_values_are_escaped_in_errors(args, monkeypatch, capsys, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("sys.argv", ["logrook", *args])
+    with pytest.raises(SystemExit):
+        main()
+    err = capsys.readouterr().err
+    assert "\x1b" not in err
+    assert r"\u001b" in err
+
+
+def test_size_warning_escapes_exception_text(capsys):
+    ConsoleDisplay().warn_export_size("CSV", OSError("bad\npath\x1b"))
+    assert r"bad\npath\u001b" in capsys.readouterr().err
+
+
 class OutputStream(io.StringIO):
     """Expose selectable terminal capabilities without a real terminal."""
 

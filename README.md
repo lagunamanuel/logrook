@@ -71,10 +71,10 @@ pipx upgrade logrook
 
 Download the LogRook `.deb` from
 [GitHub Releases](https://github.com/lagunamanuel/logrook/releases).
-From the download directory, use the actual filename:
+In a directory containing only the intended LogRook package, run:
 
 ```bash
-sudo apt install ./logrook_1.6.5-1_all.deb
+sudo apt install ./logrook_*_all.deb
 ```
 
 APT installs the dependencies. This is a standalone package distributed
@@ -92,13 +92,13 @@ Download the `.whl` file from
 and run the following from the download directory:
 
 ```bash
-# Replace VERSION with the version in the downloaded filename.
-pipx install ./logrook-VERSION-py3-none-any.whl
+# Keep only the intended LogRook wheel in this directory.
+pipx install ./logrook-*-py3-none-any.whl
 logrook --help
 ```
 
 To replace a previous wheel installation, download the new wheel and run
-`pipx install --force ./logrook-VERSION-py3-none-any.whl` with its actual filename.
+`pipx install --force ./logrook-*-py3-none-any.whl` in a directory with just that wheel.
 
 </details>
 
@@ -149,10 +149,14 @@ logrook -l auth.log
 **Inspect the source lines behind selected results:**
 
 ```bash
-logrook -l auth.log --ip 8.8.8.8 -e
+logrook --demo --ip 192.0.2.42 -e
 ```
 
-**Save the same findings for a spreadsheet and a script:**
+**Save findings for a spreadsheet and a script:**
+
+Import CSV fields as **text**. Opening a CSV directly in a spreadsheet can
+cause untrusted usernames or log text to be evaluated as formulas. Use JSON
+for automation. Review paths, usernames and source lines before sharing.
 
 ```bash
 logrook -l auth.log -e -o results.csv -o report.json
@@ -170,9 +174,20 @@ meet the threshold. The reports are written outside the evidence folder.
 
 **Optional VirusTotal enrichment:**
 
+VirusTotal [adds queried IPs to its community-accessible dataset](https://docs.virustotal.com/reference/ip-info).
+Keep analysis local for sensitive, confidential or personally identifying IPs.
+The [public API](https://docs.virustotal.com/reference/public-vs-premium-api)
+prohibits commercial products or services and business workflows that do
+not contribute new files. LogRook only queries reports. Confirm your access
+terms before enabling enrichment at work.
+
+In Bash, enter the key at the hidden prompt to keep it out of shell history:
+
 ```bash
-export VT_API_KEY="your_api_key_here"
-logrook -l auth.log --vt
+read -rsp 'VirusTotal API key: ' VT_API_KEY
+printf '\n'
+VT_API_KEY="$VT_API_KEY" logrook -l auth.log --vt
+unset VT_API_KEY
 ```
 
 The default threshold is **5 counted failed attempts per IP across the whole file**. No external requests are made unless `--vt` or `--vt-premium` is supplied, even when `VT_API_KEY` is configured. With enrichment enabled, only selected, globally routable unicast IPs are queried; usernames, timestamps and log contents are never sent to VirusTotal.
@@ -224,13 +239,13 @@ logrook -l auth.log -t 5 -w 60
 
 ```bash
 # Analyze one IPv6 address.
-logrook -l auth.log --ip 2001:db8::1
+logrook -l auth.log --ip 2001:db8::7
 
 # Analyze one IPv4 address.
-logrook -l auth.log --ip 8.8.8.8
+logrook -l auth.log --ip 192.0.2.42
 
 # Select multiple addresses while keeping threshold and window conditions.
-logrook -l auth.log --ip 8.8.8.8 --ip 2001:db8::1 -t 5 -w 60
+logrook -l auth.log --ip 192.0.2.42 --ip 2001:db8::7 -t 5 -w 60
 ```
 
 Without `--ip`, LogRook considers both address families. Repeat `--ip`
@@ -254,18 +269,18 @@ or bracketed ports. IPv4 octets must have no leading zeros.
 logrook -l auth.log -e
 
 # Inspect a sample from the selected activity window for one IP.
-logrook -l auth.log --ip 8.8.8.8 -t 5 -w 60 -e
+logrook -l auth.log --ip 192.0.2.42 -t 5 -w 60 -e
 
 # Show every counted attempt in that scope.
-logrook -l auth.log --ip 8.8.8.8 -t 5 -w 60 --evidence-all
+logrook -l auth.log --ip 192.0.2.42 -t 5 -w 60 --evidence-all
 ```
 
 <p align="center">
-  <a href="docs/screenshots/evidence.png"><img src="docs/screenshots/evidence.png" width="448" alt="Local evidence for one IP: 286 global attempts, 32 in the selected window, and five sampled attempts with original log lines; evidence heading and attempt labels highlighted in cyan"></a>
+  <a href="docs/screenshots/evidence.png"><img src="docs/screenshots/evidence.png" width="560" alt="Five of seven attempts in the selected window, with original log lines and line numbers"></a>
 </p>
 
-The example shows five of the 32 attempts in the selected window,
-alongside the whole-file total of 286. Click the image to enlarge.
+Run `logrook --demo -w 60 -e` to see five of the seven attempts in the
+selected window. Click the image to enlarge.
 
 `-e` / `--evidence` adds **local evidence inside each IP's context box**:
 the log path, scope, number of attempts shown, and original source text
@@ -345,7 +360,7 @@ logrook -l auth.log --vt --local-first -o results.csv
 logrook -l auth.log -e -o evidence.csv
 
 # Export every attempt in the selected window for one IP.
-logrook -l auth.log --ip 8.8.8.8 -t 5 -w 60 --evidence-all -o evidence-all.csv
+logrook -l auth.log --ip 192.0.2.42 -t 5 -w 60 --evidence-all -o evidence-all.csv
 ```
 
 Filenames ending in `.json` (case-insensitive) produce UTF-8 JSON.
@@ -441,7 +456,11 @@ source lines. With `--local-first`, evidence is not exported twice.
 | `0` | A valid count of zero; **not a guarantee that the IP is safe** |
 | `N/A` | Lookup disabled, IP ineligible, or valid data unavailable |
 
-**Privacy and quotas.** Local analysis makes no external requests and needs no API key. Both VT modes require `VT_API_KEY` and send selected public IPs to VirusTotal. With `--vt`, a 15-second delay follows public-IP lookups while results remain; `--vt-premium` skips delays, not animations. Your account's quotas and [VirusTotal's terms](https://docs.virustotal.com/docs/please-give-me-an-api-key) still apply.
+**Privacy and quotas.** Both VT modes send selected public IPs to VirusTotal.
+See the [privacy and access requirements](#quick-start) before enabling them.
+The 15-second delay in `--vt` does not track daily quotas or usage by other
+clients. `--vt-premium` skips delays without changing your account limits.
+Redirects are rejected. Failed lookups produce `N/A`.
 
 **Cancellation.** Press Ctrl+C during result processing to save completed IPs
 to every requested destination and exit with status `130`. JSON records
@@ -587,8 +606,9 @@ Window detection handles out-of-order entries and includes the boundary: five ev
 The overview and dual export show a checkout using `-l examples/auth.log`.
 `--demo` reads the same [synthetic sample](examples/auth.log) and labels it
 as a demo. Export sizes can vary with the installed log path.
-The enrichment and evidence screenshots use the public [Loghub OpenSSH sample](https://github.com/logpai/loghub/tree/master/OpenSSH).
-Their syslog year is assumed. VirusTotal counts reflect the time of capture.
+The enrichment and evidence screenshots use [synthetic data](examples/auth.log).
+Both selected addresses are reserved for documentation, so LogRook skips
+external lookups and displays `N/A - non-public IP`.
 
 ## Development
 

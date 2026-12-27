@@ -2,6 +2,8 @@ import os
 
 import requests
 
+from logrook.terminal import safe_text
+
 
 VT_TIMEOUT = (5, 20)
 
@@ -62,28 +64,31 @@ def check_ip_virustotal(ip_address: str, *, quiet: bool = False) -> dict:
     }
 
     try:
-        response = requests.get(url, headers=headers, timeout=VT_TIMEOUT)
+        # Keep the custom API key header on the configured endpoint only.
+        response = requests.get(
+            url, headers=headers, timeout=VT_TIMEOUT, allow_redirects=False,
+        )
 
         if response.status_code != 200:
             if not quiet:
                 print(
-                    f"[!] Error: VirusTotal request for {ip_address} "
+                    f"[!] Error: VirusTotal request for {safe_text(ip_address)} "
                     f"failed with status code {response.status_code}"
                 )
             return {}
 
         result_data = response.json()
 
-    except requests.exceptions.RequestException as exc:
+    except requests.exceptions.RequestException:
         if not quiet:
             print(
                 f"[!] Error: VirusTotal request failed "
-                f"for {ip_address}: {exc}"
+                f"for {safe_text(ip_address)}"
             )
         return {}
     if not isinstance(result_data, dict):
         if not quiet:
-            print(f"[!] Error: Invalid VirusTotal response for {ip_address}")
+            print(f"[!] Error: Invalid VirusTotal response for {safe_text(ip_address)}")
         return {}
 
     return result_data
