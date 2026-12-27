@@ -7,7 +7,7 @@
 
 <p align="center">
   <a href="https://github.com/lagunamanuel/logrook/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/lagunamanuel/logrook/ci.yml?style=flat-square&amp;label=CI&amp;labelColor=24292f" alt="CI"></a>
-  <a href="https://pypi.org/project/logrook/"><img src="https://img.shields.io/pypi/v/logrook?style=flat-square&amp;label=PyPI&amp;labelColor=24292f&amp;color=0e7490" alt="Latest LogRook version on PyPI"></a>
+  <a href="https://pypi.org/project/logrook/"><img src="https://img.shields.io/pypi/v/logrook?style=flat-square&amp;label=PyPI&amp;labelColor=24292f&amp;color=0e7490&amp;cacheSeconds=3600" alt="Latest LogRook version on PyPI"></a>
   <a href="#installation"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpypi.org%2Fpypi%2Flogrook%2Fjson&amp;query=%24.info.requires_python&amp;style=flat-square&amp;label=Python&amp;labelColor=24292f&amp;color=0e7490" alt="Python version required by the latest PyPI release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-0e7490?style=flat-square&amp;labelColor=24292f" alt="GPLv3 license"></a>
 </p>
