@@ -71,10 +71,10 @@ pipx upgrade logrook
 
 Download the LogRook `.deb` from
 [GitHub Releases](https://github.com/lagunamanuel/logrook/releases).
-From the download directory, use the actual filename:
+In a directory containing only the intended LogRook package, run:
 
 ```bash
-sudo apt install ./logrook_1.6.5-1_all.deb
+sudo apt install ./logrook_*_all.deb
 ```
 
 APT installs the dependencies. This is a standalone package distributed
@@ -92,13 +92,13 @@ Download the `.whl` file from
 and run the following from the download directory:
 
 ```bash
-# Replace VERSION with the version in the downloaded filename.
-pipx install ./logrook-VERSION-py3-none-any.whl
+# Keep only the intended LogRook wheel in this directory.
+pipx install ./logrook-*-py3-none-any.whl
 logrook --help
 ```
 
 To replace a previous wheel installation, download the new wheel and run
-`pipx install --force ./logrook-VERSION-py3-none-any.whl` with its actual filename.
+`pipx install --force ./logrook-*-py3-none-any.whl` in a directory with just that wheel.
 
 </details>
 
@@ -276,11 +276,11 @@ logrook -l auth.log --ip 192.0.2.42 -t 5 -w 60 --evidence-all
 ```
 
 <p align="center">
-  <a href="docs/screenshots/evidence.png"><img src="docs/screenshots/evidence.png" width="448" alt="Local evidence for one IP: 286 global attempts, 32 in the selected window, and five sampled attempts with original log lines; evidence heading and attempt labels highlighted in cyan"></a>
+  <a href="docs/screenshots/evidence.png"><img src="docs/screenshots/evidence.png" width="560" alt="Five of seven attempts in the selected window, with original log lines and line numbers"></a>
 </p>
 
-The example shows five of the 32 attempts in the selected window,
-alongside the whole-file total of 286. Click the image to enlarge.
+Run `logrook --demo -w 60 -e` to see five of the seven attempts in the
+selected window. Click the image to enlarge.
 
 `-e` / `--evidence` adds **local evidence inside each IP's context box**:
 the log path, scope, number of attempts shown, and original source text
@@ -606,8 +606,9 @@ Window detection handles out-of-order entries and includes the boundary: five ev
 The overview and dual export show a checkout using `-l examples/auth.log`.
 `--demo` reads the same [synthetic sample](examples/auth.log) and labels it
 as a demo. Export sizes can vary with the installed log path.
-The enrichment and evidence screenshots use the public [Loghub OpenSSH sample](https://github.com/logpai/loghub/tree/master/OpenSSH).
-Their syslog year is assumed. VirusTotal counts reflect the time of capture.
+The enrichment and evidence screenshots use [synthetic data](examples/auth.log).
+Both selected addresses are reserved for documentation, so LogRook skips
+external lookups and displays `N/A - non-public IP`.
 
 ## Development
 
