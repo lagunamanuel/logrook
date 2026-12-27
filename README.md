@@ -152,7 +152,11 @@ logrook -l auth.log
 logrook --demo --ip 192.0.2.42 -e
 ```
 
-**Save the same findings for a spreadsheet and a script:**
+**Save findings for a spreadsheet and a script:**
+
+Import CSV fields as **text**. Opening a CSV directly in a spreadsheet can
+cause untrusted usernames or log text to be evaluated as formulas. Use JSON
+for automation. Review paths, usernames and source lines before sharing.
 
 ```bash
 logrook -l auth.log -e -o results.csv -o report.json
@@ -170,9 +174,20 @@ meet the threshold. The reports are written outside the evidence folder.
 
 **Optional VirusTotal enrichment:**
 
+VirusTotal [adds queried IPs to its community-accessible dataset](https://docs.virustotal.com/reference/ip-info).
+Keep analysis local for sensitive, confidential or personally identifying IPs.
+The [public API](https://docs.virustotal.com/reference/public-vs-premium-api)
+prohibits commercial products or services and business workflows that do
+not contribute new files. LogRook only queries reports. Confirm your access
+terms before enabling enrichment at work.
+
+In Bash, enter the key at the hidden prompt to keep it out of shell history:
+
 ```bash
-export VT_API_KEY="your_api_key_here"
-logrook -l auth.log --vt
+read -rsp 'VirusTotal API key: ' VT_API_KEY
+printf '\n'
+VT_API_KEY="$VT_API_KEY" logrook -l auth.log --vt
+unset VT_API_KEY
 ```
 
 The default threshold is **5 counted failed attempts per IP across the whole file**. No external requests are made unless `--vt` or `--vt-premium` is supplied, even when `VT_API_KEY` is configured. With enrichment enabled, only selected, globally routable unicast IPs are queried; usernames, timestamps and log contents are never sent to VirusTotal.
@@ -441,7 +456,11 @@ source lines. With `--local-first`, evidence is not exported twice.
 | `0` | A valid count of zero; **not a guarantee that the IP is safe** |
 | `N/A` | Lookup disabled, IP ineligible, or valid data unavailable |
 
-**Privacy and quotas.** Local analysis makes no external requests and needs no API key. Both VT modes require `VT_API_KEY` and send selected public IPs to VirusTotal. With `--vt`, a 15-second delay follows public-IP lookups while results remain; `--vt-premium` skips delays, not animations. Your account's quotas and [VirusTotal's terms](https://docs.virustotal.com/docs/please-give-me-an-api-key) still apply.
+**Privacy and quotas.** Both VT modes send selected public IPs to VirusTotal.
+See the [privacy and access requirements](#quick-start) before enabling them.
+The 15-second delay in `--vt` does not track daily quotas or usage by other
+clients. `--vt-premium` skips delays without changing your account limits.
+Redirects are rejected. Failed lookups produce `N/A`.
 
 **Cancellation.** Press Ctrl+C during result processing to save completed IPs
 to every requested destination and exit with status `130`. JSON records

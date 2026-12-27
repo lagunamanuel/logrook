@@ -107,6 +107,7 @@ Show help and exit.
 .TP
 .B VT_API_KEY
 API key required by both VirusTotal modes.
+Keep the key out of shell history and shared files.
 Setting this variable alone does not enable network requests.
 .SH EXAMPLES
 Try the bundled log and inspect a 60-second window:
@@ -150,6 +151,13 @@ or incompatible timestamps in window mode.
 Interrupted during result processing.
 Only completed results are exported if output was requested.
 .SH NOTES
+VirusTotal adds queried IP addresses to a community-accessible dataset.
+Keep sensitive indicators local. The public API prohibits use in commercial
+products or services and in business workflows that do not contribute new
+files. LogRook only queries reports. Check your access terms and quotas.
+.PP
+Import CSV columns as text to avoid evaluating untrusted data as formulas.
+.PP
 For syslog timestamps without a year, LogRook assumes the current year
 and warns the user. It does not infer a year rollover or time zone.
 .PP

@@ -62,8 +62,14 @@ source lines.
 - **Local by default.** No API key or network connection is required for analysis.
   `--vt` or `--vt-premium` enables VirusTotal lookups with `VT_API_KEY`.
   LogRook sends eligible public IPs, keeping usernames and log lines local.
+  VirusTotal [adds queried indicators to its community dataset](https://docs.virustotal.com/reference/ip-info).
+  Keep sensitive IPs local. The [public API](https://docs.virustotal.com/reference/public-vs-premium-api)
+  prohibits use in commercial products or services and in business workflows
+  that do not contribute new files. LogRook only queries reports.
+  Keep keys out of shell history and shared files.
 - **Review exports before sharing.** Evidence includes the log path and
   original text. Collecting evidence uses extra memory, even with `-e`.
+  Import CSV columns as text to prevent spreadsheet formula evaluation.
 - **Choose a trusted, writable directory.** Reports are replaced atomically
   per file. On POSIX, new and replaced reports have mode `0600`; previous
   sharing permissions are lost. Symlinks, special files and files with
