@@ -1,4 +1,4 @@
-from logsentry.reporter import export_to_csv
+from logrook.reporter import export_to_csv
 
 
 def test_export_to_csv_creates_file_with_correct_content(tmp_path):

@@ -1,10 +1,10 @@
-.TH LOGSENTRY 1 "2026-12-26" "LogSentry" "User Commands"
+.TH LOGROOK 1 "2026-12-27" "LogRook" "User Commands"
 .SH NAME
-logsentry \- analyze failed SSH authentication attempts in a local log
+logrook \- analyze failed SSH authentication attempts in a local log
 .SH SYNOPSIS
 .nh
 .ad l
-.B logsentry
+.B logrook
 .RB ( \-l " FILE | " \-\-demo )
 .RB [ \-t " N" ]
 .RB [ \-w " SECONDS" ]
@@ -16,7 +16,7 @@ logsentry \- analyze failed SSH authentication attempts in a local log
 .ad b
 .hy
 .SH DESCRIPTION
-.B logsentry
+.B logrook
 reads one UTF-8 log file and groups failed SSH logins by source IP address.
 It reports the number of attempts, targeted accounts and available timestamps
 for each address that meets the threshold.
@@ -24,7 +24,7 @@ Analysis runs locally unless a VirusTotal option is given.
 Both whole-file and windowed analysis count failed passwords and invalid
 users. Other failures such as failed public-key authentication are excluded.
 .PP
-LogSentry recognizes both
+LogRook recognizes both
 .B sshd[PID]
 and
 .B sshd\-session[PID]
@@ -112,26 +112,26 @@ Setting this variable alone does not enable network requests.
 Try the bundled log and inspect a 60-second window:
 .PP
 .EX
-logsentry \-\-demo
-logsentry \-\-demo \-w 60 \-e
+logrook \-\-demo
+logrook \-\-demo \-w 60 \-e
 .EE
 .PP
 Review all addresses with at least five failed attempts:
 .PP
 .EX
-logsentry \-l auth.log
+logrook \-l auth.log
 .EE
 .PP
 Examine one address and its busiest 60-second interval:
 .PP
 .EX
-logsentry \-l auth.log \-\-ip 192.0.2.42 \-t 5 \-w 60 \-e
+logrook \-l auth.log \-\-ip 192.0.2.42 \-t 5 \-w 60 \-e
 .EE
 .PP
 Export all qualifying attempts in both formats:
 .PP
 .EX
-logsentry \-l auth.log \-\-evidence\-all \-o attempts.csv \-o report.json
+logrook \-l auth.log \-\-evidence\-all \-o attempts.csv \-o report.json
 .EE
 .SH EXIT STATUS
 .TP
@@ -150,7 +150,7 @@ or incompatible timestamps in window mode.
 Interrupted during result processing.
 Only completed results are exported if output was requested.
 .SH NOTES
-For syslog timestamps without a year, LogSentry assumes the current year
+For syslog timestamps without a year, LogRook assumes the current year
 and warns the user. It does not infer a year rollover or time zone.
 .PP
 Evidence collection can use extra memory even with the five-attempt limit.

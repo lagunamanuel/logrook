@@ -6,8 +6,8 @@ import json
 import textwrap
 from typing import Optional
 
-from logsentry.parser import IPSummary
-from logsentry.terminal import colorize
+from logrook.parser import IPSummary
+from logrook.terminal import colorize
 
 
 def _safe_text(value: str) -> str:

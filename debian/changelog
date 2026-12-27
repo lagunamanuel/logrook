@@ -1,3 +1,10 @@
+logrook (1.6.5-1) unstable; urgency=medium
+
+  * Rename LogSentry to LogRook, including the command and manual page.
+  * Update the interactive banners and migration documentation.
+
+ -- Manuel Laguna Martinez <lagunamanuel8@gmail.com>  Sun, 27 Dec 2026 12:00:00 +0100
+
 logsentry (1.6.4-1) unstable; urgency=medium
 
   * New upstream release for the standalone package.

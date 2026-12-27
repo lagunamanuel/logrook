@@ -1,11 +1,11 @@
 import time
 import os
 import sys
-from logsentry.api import check_ip_virustotal, summarize_vt_data
-from logsentry.cli import build_parser, validate_args
-from logsentry.display import ConsoleDisplay, report_vt_result
-from logsentry.parser import AnalysisDiagnostics, analyze_log, is_public_ip
-from logsentry.reporter import json_report, json_result, result_rows
+from logrook.api import check_ip_virustotal, summarize_vt_data
+from logrook.cli import build_parser, validate_args
+from logrook.display import ConsoleDisplay, report_vt_result
+from logrook.parser import AnalysisDiagnostics, analyze_log, is_public_ip
+from logrook.reporter import json_report, json_result, result_rows
 
 def _export_results(
         args,
@@ -18,7 +18,7 @@ def _export_results(
         interrupted: bool,
 ) -> bool:
     """Export completed results once per requested destination."""
-    from logsentry.reporter import export_to_csv, export_to_json
+    from logrook.reporter import export_to_csv, export_to_json
 
     csv_data = None
     json_data = None
@@ -85,7 +85,7 @@ def _export_results(
 
 def main() -> None:
     """
-    Main entry point for LogSentry.
+    Main entry point for LogRook.
 
     Handles argument parsing, environment variable validation,
     extracts suspicious IPs from the provided log file, and

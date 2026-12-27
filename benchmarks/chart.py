@@ -19,7 +19,7 @@ def render(dest):
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 {height}">',
         '<rect width="100%" height="100%" fill="#101923"/>',
         '<g font-family="monospace" font-size="15" fill="#e2e8f0">',
-        '<text x="26" y="40" font-size="24">LogSentry / Offline CLI</text>',
+        '<text x="26" y="40" font-size="24">LogRook / Offline CLI</text>',
         '<text x="26" y="70">Medians · Each column is scaled independently within each input size.</text>',
     ]
     y = 110

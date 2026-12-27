@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from logsentry.terminal import StatusSpinner, detect_terminal
+from logrook.terminal import StatusSpinner, detect_terminal
 
 
 @pytest.mark.parametrize(

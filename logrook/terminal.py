@@ -70,7 +70,7 @@ class StatusSpinner:
             self._stop.clear()
             self._thread = threading.Thread(
                 target=self._animate,
-                name="logsentry-status",
+                name="logrook-status",
                 daemon=True,
             )
             try:

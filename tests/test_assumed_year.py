@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 import pytest
 
-from logsentry.main import main
+from logrook.main import main
 
 
 class FixedDatetime(datetime):
@@ -17,7 +17,7 @@ class FixedDatetime(datetime):
 
 @pytest.fixture
 def fixed_year(monkeypatch):
-    monkeypatch.setattr("logsentry.parser.datetime", FixedDatetime)
+    monkeypatch.setattr("logrook.parser.datetime", FixedDatetime)
     monkeypatch.setattr("sys.stdout.isatty", lambda: False)
     monkeypatch.setattr("sys.stderr.isatty", lambda: False)
 
@@ -48,7 +48,7 @@ def test_assumed_year_warning_once_preserves_context_and_csv(
     monkeypatch.setattr(
         "sys.argv",
         [
-            "logsentry",
+            "logrook",
             "-l", str(log_file),
             "-t", "1",
             "-o", str(output_file),
@@ -56,7 +56,7 @@ def test_assumed_year_warning_once_preserves_context_and_csv(
         ],
     )
 
-    with patch("logsentry.main.check_ip_virustotal") as query:
+    with patch("logrook.main.check_ip_virustotal") as query:
         main()
 
     query.assert_not_called()
@@ -105,7 +105,7 @@ def test_assumed_year_warning_without_selected_ips(
     monkeypatch.delenv("VT_API_KEY", raising=False)
     monkeypatch.setattr(
         "sys.argv",
-        ["logsentry", "-l", str(log_file), "-t", "5"],
+        ["logrook", "-l", str(log_file), "-t", "5"],
     )
 
     main()
@@ -150,7 +150,7 @@ def test_no_assumed_year_warning_without_valid_syslog_failures(
     monkeypatch.delenv("VT_API_KEY", raising=False)
     monkeypatch.setattr(
         "sys.argv",
-        ["logsentry", "-l", str(log_file), "-t", "1"],
+        ["logrook", "-l", str(log_file), "-t", "1"],
     )
 
     main()

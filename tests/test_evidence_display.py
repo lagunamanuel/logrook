@@ -4,9 +4,9 @@ from datetime import datetime
 
 import pytest
 
-from logsentry import boxes
-from logsentry.display import ConsoleDisplay
-from logsentry.parser import (
+from logrook import boxes
+from logrook.display import ConsoleDisplay
+from logrook.parser import (
     AttemptEvidence,
     EvidenceSummary,
     IPSummary,

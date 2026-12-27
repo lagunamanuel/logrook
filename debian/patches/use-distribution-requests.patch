@@ -15,4 +15,4 @@ Last-Update: 2026-12-26
 +dependencies = ["requests"]
 
  [project.urls]
- Homepage = "https://github.com/lagunamanuel/logsentry"
+ Homepage = "https://github.com/lagunamanuel/logrook"

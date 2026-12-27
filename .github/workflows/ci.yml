@@ -56,7 +56,7 @@ jobs:
       - name: Upload Debian artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: logsentry-debian
+          name: logrook-debian
           path: ${{ steps.deb.outputs.directory }}
           if-no-files-found: error
           retention-days: 7
@@ -77,7 +77,7 @@ jobs:
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: logsentry-debian
+          name: logrook-debian
           path: ${{ runner.temp }}/deb
 
       - name: Install, test offline and purge
@@ -126,7 +126,7 @@ jobs:
       - name: Verify installed CLI outside repository
         shell: bash
         run: |
-          work_dir=$(mktemp -d "$RUNNER_TEMP/logsentry-smoke-XXXXXX")
+          work_dir=$(mktemp -d "$RUNNER_TEMP/logrook-smoke-XXXXXX")
           cp examples/auth.log "$work_dir/auth.log"
           cd "$work_dir"
           for attempt in {1..5}; do
@@ -135,12 +135,12 @@ jobs:
           done > test.log
 
           "$RUNNER_TEMP/smoke-env/bin/python" -I -c \
-            'from importlib.metadata import version; import logsentry; print(version("logsentry")); print(logsentry.__file__)'
+            'from importlib.metadata import version; import logrook; print(version("logrook")); print(logrook.__file__)'
 
-          "$RUNNER_TEMP/smoke-env/bin/logsentry" --help
-          "$RUNNER_TEMP/smoke-env/bin/logsentry" \
+          "$RUNNER_TEMP/smoke-env/bin/logrook" --help
+          "$RUNNER_TEMP/smoke-env/bin/logrook" \
             -l test.log --local-first -o results.csv
-          "$RUNNER_TEMP/smoke-env/bin/logsentry" \
+          "$RUNNER_TEMP/smoke-env/bin/logrook" \
             -l auth.log -e -o attempts.csv -o report.json
 
           "$RUNNER_TEMP/smoke-env/bin/python" -I -c '
@@ -191,7 +191,7 @@ jobs:
       - name: Upload distribution artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: logsentry-distributions
+          name: logrook-distributions
           path: |
             dist/*.whl
             dist/*.tar.gz

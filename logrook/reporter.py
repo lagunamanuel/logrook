@@ -5,7 +5,7 @@ import stat
 import tempfile
 from contextlib import contextmanager, suppress
 from typing import Optional
-from logsentry.parser import IPSummary
+from logrook.parser import IPSummary
 
 
 CSV_FIELDS = [
@@ -250,7 +250,7 @@ def _atomic_report(filename: str, *, newline=None):
     directory = os.path.dirname(filename) or "."
     temp = tempfile.NamedTemporaryFile(
         mode="w", encoding="utf-8", newline=newline, dir=directory,
-        prefix=".logsentry-", delete=False,
+        prefix=".logrook-", delete=False,
     )
     try:
         with temp as stream:

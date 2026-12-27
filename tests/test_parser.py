@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 import pytest
-from logsentry.parser import (
+from logrook.parser import (
     LogEvent,
     analyze_log,
     extract_ips_from_log,
@@ -842,7 +842,7 @@ def test_extract_ips_preserves_events_with_oversized_port(tmp_path):
 
 def test_analyze_log_summarizes_correlated_attempts(tmp_path):
     """Summaries must describe counted failures, not raw log entries."""
-    from logsentry import parser as log_parser
+    from logrook import parser as log_parser
 
     log_file = tmp_path / "auth.log"
     log_file.write_text(
@@ -897,7 +897,7 @@ def test_analyze_log_summarizes_correlated_attempts(tmp_path):
 def test_analyze_log_handles_incomplete_dates(
         tmp_path, root_prefix, admin_prefix, expected_time, mixed,
 ):
-    from logsentry import parser as log_parser
+    from logrook import parser as log_parser
 
     log_file = tmp_path / "auth.log"
     log_file.write_text(
@@ -921,7 +921,7 @@ def test_analyze_log_handles_incomplete_dates(
 
 def test_analyze_log_reports_most_active_window(tmp_path):
     """Select the densest window, preserving separate global context."""
-    from logsentry import parser as log_parser
+    from logrook import parser as log_parser
 
     log_file = tmp_path / "auth.log"
     log_file.write_text(
@@ -959,7 +959,7 @@ def test_analyze_log_reports_most_active_window(tmp_path):
 
 
 def test_analyze_log_prefers_earliest_window_after_correlation(tmp_path):
-    from logsentry import parser as log_parser
+    from logrook import parser as log_parser
 
     log_file = tmp_path / "auth.log"
     log_file.write_text(

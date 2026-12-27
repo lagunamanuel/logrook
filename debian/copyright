@@ -1,7 +1,7 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
-Upstream-Name: LogSentry
+Upstream-Name: LogRook
 Upstream-Contact: Manuel Laguna Martinez <lagunamanuel8@gmail.com>
-Source: https://pypi.org/project/logsentry/#files
+Source: https://pypi.org/project/logrook/#files
 
 Files: *
 Copyright: 2026 Manuel Laguna Martinez

@@ -3,7 +3,7 @@ from unittest.mock import call, patch
 
 import pytest
 
-from logsentry.main import main
+from logrook.main import main
 
 
 @pytest.fixture
@@ -24,7 +24,7 @@ def scan_files(tmp_path, monkeypatch):
 
 def _argv(log_file, output_file, *options):
     return [
-        "logsentry",
+        "logrook",
         "-l", str(log_file),
         "-t", "1",
         "-o", str(output_file),
@@ -55,8 +55,8 @@ def test_local_default_never_enables_vt_from_environment(
     )
 
     with (
-        patch("logsentry.main.check_ip_virustotal") as query,
-        patch("logsentry.main.time.sleep") as sleep,
+        patch("logrook.main.check_ip_virustotal") as query,
+        patch("logrook.main.time.sleep") as sleep,
     ):
         main()
 
@@ -95,10 +95,10 @@ def test_explicit_vt_modes_preserve_queries_and_select_delays(
 
     with (
         patch(
-            "logsentry.main.check_ip_virustotal",
+            "logrook.main.check_ip_virustotal",
             return_value=response,
         ) as query,
-        patch("logsentry.main.time.sleep") as sleep,
+        patch("logrook.main.time.sleep") as sleep,
     ):
         main()
 
@@ -125,7 +125,7 @@ def test_explicit_vt_requires_credentials(
         "sys.argv", _argv(log_file, output_file, option),
     )
 
-    with patch("logsentry.main.analyze_log") as analyze:
+    with patch("logrook.main.analyze_log") as analyze:
         with pytest.raises(SystemExit) as exc:
             main()
 
@@ -146,7 +146,7 @@ def test_vt_modes_are_mutually_exclusive(
         _argv(log_file, output_file, "--vt", "--vt-premium"),
     )
 
-    with patch("logsentry.main.analyze_log") as analyze:
+    with patch("logrook.main.analyze_log") as analyze:
         with pytest.raises(SystemExit) as exc:
             main()
 
@@ -166,7 +166,7 @@ def test_removed_enrichment_options_are_rejected(
         "sys.argv", _argv(log_file, output_file, option),
     )
 
-    with patch("logsentry.main.analyze_log") as analyze:
+    with patch("logrook.main.analyze_log") as analyze:
         with pytest.raises(SystemExit) as exc:
             main()
 
@@ -177,7 +177,7 @@ def test_removed_enrichment_options_are_rejected(
 
 def test_help_documents_opt_in_enrichment(monkeypatch, capsys):
     """Advertise the new modes without obsolete options."""
-    monkeypatch.setattr("sys.argv", ["logsentry", "--help"])
+    monkeypatch.setattr("sys.argv", ["logrook", "--help"])
     monkeypatch.setattr("sys.stdout.isatty", lambda: False)
 
     with pytest.raises(SystemExit) as exc:

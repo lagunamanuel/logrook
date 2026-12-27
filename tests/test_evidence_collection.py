@@ -3,8 +3,8 @@ from unittest.mock import patch
 
 import pytest
 
-from logsentry import parser as log_parser
-from logsentry.reporter import context_fields
+from logrook import parser as log_parser
+from logrook.reporter import context_fields
 
 
 @pytest.fixture

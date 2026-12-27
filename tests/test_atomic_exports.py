@@ -3,7 +3,7 @@ import stat
 
 import pytest
 
-from logsentry import reporter
+from logrook import reporter
 
 
 @pytest.fixture(params=["csv", "json"])

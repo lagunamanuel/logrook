@@ -3,8 +3,8 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from logsentry import reporter
-from logsentry.parser import (
+from logrook import reporter
+from logrook.parser import (
     AttemptEvidence,
     EvidenceSummary,
     IPSummary,

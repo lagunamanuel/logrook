@@ -3,7 +3,7 @@ from unittest.mock import call, patch
 
 import pytest
 
-from logsentry.main import main
+from logrook.main import main
 
 
 IPS = ("8.8.8.8", "10.0.0.1", "1.1.1.1")
@@ -24,13 +24,13 @@ def scan_files(tmp_path, monkeypatch):
     )
     monkeypatch.setenv("VT_API_KEY", "fake_key")
     monkeypatch.setattr("sys.stdout.isatty", lambda: False)
-    monkeypatch.setattr("logsentry.main.time.monotonic", lambda: 100.0)
+    monkeypatch.setattr("logrook.main.time.monotonic", lambda: 100.0)
     return log_file, output_file
 
 
 def _argv(log_file, output_file, *options):
     return [
-        "logsentry",
+        "logrook",
         "-l", str(log_file),
         "-t", "1",
         "-o", str(output_file),
@@ -86,10 +86,10 @@ def test_local_first_displays_all_context_before_querying(
 
     with (
         patch(
-            "logsentry.main.check_ip_virustotal",
+            "logrook.main.check_ip_virustotal",
             side_effect=query,
         ),
-        patch("logsentry.main.time.sleep") as sleep,
+        patch("logrook.main.time.sleep") as sleep,
     ):
         main()
 
@@ -127,8 +127,8 @@ def test_local_first_without_vt_is_identical_to_local_mode(
     exports = []
 
     with (
-        patch("logsentry.main.check_ip_virustotal") as query,
-        patch("logsentry.main.time.sleep") as sleep,
+        patch("logrook.main.check_ip_virustotal") as query,
+        patch("logrook.main.time.sleep") as sleep,
     ):
         for options in [
             [],
@@ -189,10 +189,10 @@ def test_local_first_cancellation_exports_only_completed_ips(
 
     with (
         patch(
-            "logsentry.main.check_ip_virustotal",
+            "logrook.main.check_ip_virustotal",
             side_effect=query,
         ),
-        patch("logsentry.main.time.sleep", side_effect=wait),
+        patch("logrook.main.time.sleep", side_effect=wait),
     ):
         with pytest.raises(SystemExit) as exc:
             main()

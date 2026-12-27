@@ -1,8 +1,8 @@
 from unittest.mock import patch
-from logsentry.parser import AnalysisDiagnostics, IPSummary
+from logrook.parser import AnalysisDiagnostics, IPSummary
 import pytest
 import requests
-from logsentry.main import evaluate_vt_data, main
+from logrook.main import evaluate_vt_data, main
 from unittest.mock import Mock, patch
 import csv
 
@@ -38,15 +38,15 @@ def test_main_passes_detection_parameters(
     monkeypatch.delenv("VT_API_KEY", raising=False)
     monkeypatch.setattr(
         "sys.argv",
-        ["logsentry", "-l", "auth.log"] + extra_args,
+        ["logrook", "-l", "auth.log"] + extra_args,
     )
 
     with (
         patch(
-            "logsentry.main.analyze_log",
+            "logrook.main.analyze_log",
             return_value=[_summary("1.2.3.4")],
         ) as extract,
-        patch("logsentry.main.check_ip_virustotal") as check_vt,
+        patch("logrook.main.check_ip_virustotal") as check_vt,
     ):
         main()
 
@@ -105,10 +105,10 @@ def test_main_rejects_invalid_window_arguments(
     """Reject invalid arguments before reading the log."""
     monkeypatch.setattr(
         "sys.argv",
-        ["logsentry", "-l", "auth.log"] + extra_args,
+        ["logrook", "-l", "auth.log"] + extra_args,
     )
 
-    with patch("logsentry.main.analyze_log") as extract:
+    with patch("logrook.main.analyze_log") as extract:
         with pytest.raises(SystemExit) as exc:
             main()
 
@@ -121,12 +121,12 @@ def test_main_reports_incompatible_timestamps(monkeypatch, capsys):
     """Report timezone ambiguity using the project's error-message style."""
     monkeypatch.setattr(
         "sys.argv",
-        ["logsentry", "-l", "auth.log", "--window", "60"],
+        ["logrook", "-l", "auth.log", "--window", "60"],
     )
     message = "Cannot mix timezone-aware and naive timestamps"
 
     with patch(
-            "logsentry.main.analyze_log",
+            "logrook.main.analyze_log",
             side_effect=ValueError(message),
     ):
         with pytest.raises(SystemExit) as exc:
@@ -165,7 +165,7 @@ def test_main_local_scan_and_csv(
     monkeypatch.setattr(
         "sys.argv",
         [
-            "logsentry",
+            "logrook",
             "-l", str(log_file),
             "-t", "2",
             "-o", str(output_file),
@@ -173,9 +173,9 @@ def test_main_local_scan_and_csv(
     )
 
     with (
-        patch("logsentry.main.check_ip_virustotal") as check_vt,
+        patch("logrook.main.check_ip_virustotal") as check_vt,
         patch(
-            "logsentry.main.time.monotonic",
+            "logrook.main.time.monotonic",
             side_effect=[100.0, 3761.0],
         ),
     ):
@@ -282,7 +282,7 @@ def test_main_exports_failed_vt_lookup_as_unavailable(tmp_path, monkeypatch):
     monkeypatch.setattr(
         "sys.argv",
         [
-            "logsentry",
+            "logrook",
             "--vt",
             "-l", str(log_file),
             "-t", "1",
@@ -291,7 +291,7 @@ def test_main_exports_failed_vt_lookup_as_unavailable(tmp_path, monkeypatch):
     )
 
     with patch(
-            "logsentry.main.check_ip_virustotal",
+            "logrook.main.check_ip_virustotal",
             return_value={},
     ) as check_vt:
         main()
@@ -315,7 +315,7 @@ def test_main_continues_after_vt_timeout(tmp_path, monkeypatch):
     monkeypatch.setattr(
         "sys.argv",
         [
-            "logsentry",
+            "logrook",
             "--vt",
             "-l", str(log_file),
             "-t", "1",
@@ -334,13 +334,13 @@ def test_main_continues_after_vt_timeout(tmp_path, monkeypatch):
 
     with (
         patch(
-            "logsentry.api.requests.get",
+            "logrook.api.requests.get",
             side_effect=[
                 requests.exceptions.Timeout("simulated timeout"),
                 successful_response,
             ],
         ) as mock_get,
-        patch("logsentry.main.time.sleep"),
+        patch("logrook.main.time.sleep"),
     ):
         main()
 
@@ -365,7 +365,7 @@ def test_main_skips_multicast_but_keeps_csv_rows(tmp_path, monkeypatch):
     monkeypatch.setattr(
         "sys.argv",
         [
-            "logsentry",
+            "logrook",
             "--vt",
             "-l", str(log_file),
             "-t", "1",
@@ -383,10 +383,10 @@ def test_main_skips_multicast_but_keeps_csv_rows(tmp_path, monkeypatch):
 
     with (
         patch(
-            "logsentry.main.check_ip_virustotal",
+            "logrook.main.check_ip_virustotal",
             return_value=vt_data,
         ) as check_vt,
-        patch("logsentry.main.time.sleep") as sleep,
+        patch("logrook.main.time.sleep") as sleep,
     ):
         main()
 
@@ -432,7 +432,7 @@ def test_main_rejects_output_pointing_to_input(
         output = str(output_file)
 
     argv = [
-        "logsentry",
+        "logrook",
         "-l", str(log_file),
         "-t", "1",
         "-o", output,
@@ -442,9 +442,9 @@ def test_main_rejects_output_pointing_to_input(
     monkeypatch.setattr("sys.argv", argv)
 
     with (
-        patch("logsentry.main.analyze_log") as extract,
-        patch("logsentry.main.check_ip_virustotal") as check_vt,
-        patch("logsentry.reporter.export_to_csv") as export,
+        patch("logrook.main.analyze_log") as extract,
+        patch("logrook.main.check_ip_virustotal") as check_vt,
+        patch("logrook.reporter.export_to_csv") as export,
     ):
         with pytest.raises(SystemExit) as exc:
             main()
@@ -468,12 +468,12 @@ def test_main_rejects_invalid_threshold_without_window(
     """Reject non-positive thresholds before reading or querying VT."""
     monkeypatch.setattr(
         "sys.argv",
-        ["logsentry", "-l", "auth.log", flag, threshold],
+        ["logrook", "-l", "auth.log", flag, threshold],
     )
 
     with (
-        patch("logsentry.main.analyze_log") as extract,
-        patch("logsentry.main.check_ip_virustotal") as check_vt,
+        patch("logrook.main.analyze_log") as extract,
+        patch("logrook.main.check_ip_virustotal") as check_vt,
     ):
         with pytest.raises(SystemExit) as exc:
             main()
@@ -492,12 +492,12 @@ def test_main_rejects_missing_vt_api_key(monkeypatch, capsys):
     monkeypatch.delenv("VT_API_KEY", raising=False)
     monkeypatch.setattr(
         "sys.argv",
-        ["logsentry", "-l", "auth.log", "--vt"],
+        ["logrook", "-l", "auth.log", "--vt"],
     )
 
     with (
-        patch("logsentry.main.analyze_log") as extract,
-        patch("logsentry.main.check_ip_virustotal") as check_vt,
+        patch("logrook.main.analyze_log") as extract,
+        patch("logrook.main.check_ip_virustotal") as check_vt,
     ):
         with pytest.raises(SystemExit) as exc:
             main()
@@ -527,13 +527,13 @@ def test_main_reports_log_read_errors(
     monkeypatch, capsys, window_seconds, error,
 ):
     """Both real parsing paths must report read errors without continuing."""
-    argv = ["logsentry", "-l", "auth.log"]
+    argv = ["logrook", "-l", "auth.log"]
     if window_seconds is not None:
         argv.extend(["--window", str(window_seconds)])
     monkeypatch.setattr("sys.argv", argv)
 
     with (
-        patch("logsentry.main.check_ip_virustotal") as check_vt,
+        patch("logrook.main.check_ip_virustotal") as check_vt,
         patch("builtins.open", side_effect=error) as open_log,
     ):
         with pytest.raises(SystemExit) as exc:
@@ -552,19 +552,19 @@ def test_main_reports_csv_write_failure(monkeypatch, capsys):
     """A failed export must exit unsuccessfully without announcing success."""
     monkeypatch.setattr(
         "sys.argv",
-        ["logsentry", "-l", "auth.log", "-o", "results.csv"],
+        ["logrook", "-l", "auth.log", "-o", "results.csv"],
     )
 
     with (
         patch(
-            "logsentry.main.analyze_log",
+            "logrook.main.analyze_log",
             return_value=[_summary("8.8.8.8")],
         ),
         patch(
-            "logsentry.reporter.export_to_csv",
+            "logrook.reporter.export_to_csv",
             side_effect=PermissionError("permission denied"),
         ) as export,
-        patch("logsentry.main.check_ip_virustotal") as check_vt,
+        patch("logrook.main.check_ip_virustotal") as check_vt,
     ):
         with pytest.raises(SystemExit) as exc:
             main()
@@ -603,7 +603,7 @@ def test_main_saves_completed_results_when_interrupted(
     monkeypatch.setattr(
         "sys.argv",
         [
-            "logsentry",
+            "logrook",
             "--vt",
             "-l", "auth.log",
             "-t", "1",
@@ -621,19 +621,19 @@ def test_main_saves_completed_results_when_interrupted(
 
     with (
         patch(
-            "logsentry.main.analyze_log",
+            "logrook.main.analyze_log",
             return_value=[_summary("8.8.8.8"), _summary("1.1.1.1")],
         ),
         patch(
-            "logsentry.main.check_ip_virustotal",
+            "logrook.main.check_ip_virustotal",
             return_value=vt_data,
         ) as check_vt,
         patch(
-            "logsentry.main.time.sleep",
+            "logrook.main.time.sleep",
             side_effect=KeyboardInterrupt,
         ),
         patch(
-            "logsentry.main.time.monotonic",
+            "logrook.main.time.monotonic",
             side_effect=[100.0, 165.0],
         ),
     ):
@@ -665,7 +665,7 @@ def test_main_interrupt_without_output_exits_130(monkeypatch):
     monkeypatch.setenv("VT_API_KEY", "fake_key")
     monkeypatch.setattr(
         "sys.argv",
-        ["logsentry", "-l", "auth.log", "-t", "1", "--vt"],
+        ["logrook", "-l", "auth.log", "-t", "1", "--vt"],
     )
     vt_data = {
         "data": {
@@ -676,9 +676,9 @@ def test_main_interrupt_without_output_exits_130(monkeypatch):
     }
 
     with (
-        patch("logsentry.main.analyze_log", return_value=[_summary("8.8.8.8"), _summary("1.1.1.1")]),
-        patch("logsentry.main.check_ip_virustotal", return_value=vt_data) as check_vt,
-        patch("logsentry.main.time.sleep", side_effect=KeyboardInterrupt),
+        patch("logrook.main.analyze_log", return_value=[_summary("8.8.8.8"), _summary("1.1.1.1")]),
+        patch("logrook.main.check_ip_virustotal", return_value=vt_data) as check_vt,
+        patch("logrook.main.time.sleep", side_effect=KeyboardInterrupt),
     ):
         with pytest.raises(SystemExit) as exc:
             main()
@@ -694,7 +694,7 @@ def test_second_interrupt_during_csv_export_propagates(
     monkeypatch.setenv("VT_API_KEY", "fake_key")
     monkeypatch.setattr(
         "sys.argv",
-        ["logsentry", "-l", "auth.log", "-t", "1", "--vt", "-o", str(output_file)],
+        ["logrook", "-l", "auth.log", "-t", "1", "--vt", "-o", str(output_file)],
     )
     vt_data = {
         "data": {
@@ -705,11 +705,11 @@ def test_second_interrupt_during_csv_export_propagates(
     }
 
     with (
-        patch("logsentry.main.analyze_log", return_value=[_summary("8.8.8.8"), _summary("1.1.1.1")]),
-        patch("logsentry.main.check_ip_virustotal", return_value=vt_data),
-        patch("logsentry.main.time.sleep", side_effect=KeyboardInterrupt),
+        patch("logrook.main.analyze_log", return_value=[_summary("8.8.8.8"), _summary("1.1.1.1")]),
+        patch("logrook.main.check_ip_virustotal", return_value=vt_data),
+        patch("logrook.main.time.sleep", side_effect=KeyboardInterrupt),
         patch(
-            "logsentry.reporter.export_to_csv",
+            "logrook.reporter.export_to_csv",
             side_effect=KeyboardInterrupt,
         ) as export,
     ):
@@ -766,7 +766,7 @@ def test_main_exports_context_without_changing_vt_lookup(
     monkeypatch.setattr(
         "sys.argv",
         [
-            "logsentry",
+            "logrook",
             "--vt",
             "-l", str(log_file),
             "-t", "3",
@@ -777,10 +777,10 @@ def test_main_exports_context_without_changing_vt_lookup(
 
     with (
         patch(
-            "logsentry.main.check_ip_virustotal",
+            "logrook.main.check_ip_virustotal",
             return_value=vt_data,
         ) as check_vt,
-        patch("logsentry.main.time.sleep") as sleep,
+        patch("logrook.main.time.sleep") as sleep,
     ):
         main()
 
@@ -807,12 +807,12 @@ def test_main_exports_context_without_changing_vt_lookup(
     assert "Global attempts  4" in captured.out
     assert "Window attempts  3" in captured.out
 
-def test_main_help_shows_eye_version_and_grouped_options(
+def test_main_help_shows_rook_head_version_and_grouped_options(
     monkeypatch, capsys,
 ):
     from importlib.metadata import version
 
-    monkeypatch.setattr("sys.argv", ["logsentry", "--help"])
+    monkeypatch.setattr("sys.argv", ["logrook", "--help"])
     monkeypatch.setattr("sys.stdout.isatty", lambda: True)
     monkeypatch.setenv("TERM", "xterm")
 
@@ -824,8 +824,9 @@ def test_main_help_shows_eye_version_and_grouped_options(
     output = capsys.readouterr().out
 
     assert output.startswith("\n")
-    assert "__..---..__" in output
-    assert f"LogSentry v{version('logsentry')}" in output
+    assert "_..------.._" in output
+    assert "| |_) / _" in output
+    assert f"LogRook v{version('logrook')}" in output
     assert "INPUT AND DETECTION" in output
     assert "VIRUSTOTAL AND DISPLAY" in output
     assert "OUTPUT" in output
@@ -841,18 +842,18 @@ def test_main_interactive_scan_separates_banner_from_command(
     """Leave a blank line before the interactive execution banner."""
     monkeypatch.setattr(
         "sys.argv",
-        ["logsentry", "-l", "auth.log"],
+        ["logrook", "-l", "auth.log"],
     )
     monkeypatch.setattr("sys.stdout.isatty", lambda: True)
     monkeypatch.setenv("TERM", "xterm")
 
-    with patch("logsentry.main.analyze_log", return_value=[]):
+    with patch("logrook.main.analyze_log", return_value=[]):
         main()
 
     output = capsys.readouterr().out
     assert output.startswith("\n")
-    assert "__..---..__" in output
-    assert output.index("__..---..__") < output.index("[SCAN] ANALYSIS")
+    assert ".----." in output
+    assert output.index("LogRook v") < output.index("[SCAN] ANALYSIS")
 
 
 def test_main_redirected_output_has_no_decorative_banner(
@@ -860,18 +861,18 @@ def test_main_redirected_output_has_no_decorative_banner(
 ):
     monkeypatch.setattr(
         "sys.argv",
-        ["logsentry", "-l", "auth.log"],
+        ["logrook", "-l", "auth.log"],
     )
     monkeypatch.setattr("sys.stdout.isatty", lambda: False)
 
-    with patch("logsentry.main.analyze_log", return_value=[]):
+    with patch("logrook.main.analyze_log", return_value=[]):
         main()
 
     output = capsys.readouterr().out
 
     assert "[SCAN] ANALYSIS" in output
-    assert "__..---..__" not in output
-    assert "/ ___|" not in output
+    assert ".----." not in output
+    assert "| |_) / _" not in output
     assert "\x1b" not in output
 
 @pytest.mark.parametrize("premium", [False, True])
@@ -883,7 +884,7 @@ def test_main_displays_vt_inside_boxes_and_preserves_delays(
     monkeypatch.setenv("VT_API_KEY", "fake_key")
     monkeypatch.setattr("sys.stdout.isatty", lambda: False)
 
-    argv = ["logsentry", "-l", "auth.log", "-t", "1"]
+    argv = ["logrook", "-l", "auth.log", "-t", "1"]
     argv.append("--vt-premium" if premium else "--vt")
     monkeypatch.setattr("sys.argv", argv)
 
@@ -898,14 +899,14 @@ def test_main_displays_vt_inside_boxes_and_preserves_delays(
 
     with (
         patch(
-            "logsentry.main.analyze_log",
+            "logrook.main.analyze_log",
             return_value=[_summary("8.8.8.8"), _summary("1.1.1.1")],
         ),
         patch(
-            "logsentry.main.check_ip_virustotal",
+            "logrook.main.check_ip_virustotal",
             side_effect=[response(0), response(3)],
         ) as check_vt,
-        patch("logsentry.main.time.sleep") as sleep,
+        patch("logrook.main.time.sleep") as sleep,
     ):
         main()
 

@@ -2,8 +2,8 @@ import json
 
 import pytest
 
-from logsentry import reporter
-from logsentry.parser import analyze_log
+from logrook import reporter
+from logrook.parser import analyze_log
 
 
 def test_json_export_preserves_original_evidence_in_utf8(tmp_path):

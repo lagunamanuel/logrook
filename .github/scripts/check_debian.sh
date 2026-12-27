@@ -2,7 +2,7 @@
 # Build the checked-out commit and test the resulting package in a fresh system.
 set -euo pipefail
 
-output=$(mktemp -d "${RUNNER_TEMP:-/tmp}/logsentry-debian-XXXXXX")
+output=$(mktemp -d "${RUNNER_TEMP:-/tmp}/logrook-debian-XXXXXX")
 echo "Debian artifacts: $output"
 image=debian:trixie
 
@@ -23,10 +23,10 @@ git archive HEAD | docker run --rm -i -e DEBIAN_FRONTEND=noninteractive \
         exit 1
     fi
     cd /build
-    mv source "logsentry-$upstream"
-    tar --exclude="logsentry-$upstream/debian" -czf "logsentry_$upstream.orig.tar.gz" "logsentry-$upstream"
+    mv source "logrook-$upstream"
+    tar --exclude="logrook-$upstream/debian" -czf "logrook_$upstream.orig.tar.gz" "logrook-$upstream"
     chown -R nobody:nogroup /build
-    cd "logsentry-$upstream"
+    cd "logrook-$upstream"
     runuser -u nobody -- dpkg-buildpackage -us -uc
     cd ..
     runuser -u nobody -- lintian --fail-on error ./*.changes

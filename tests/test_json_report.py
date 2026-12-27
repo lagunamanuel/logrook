@@ -2,8 +2,8 @@ import json
 
 import pytest
 
-from logsentry import reporter
-from logsentry.parser import IPSummary, analyze_log
+from logrook import reporter
+from logrook.parser import IPSummary, analyze_log
 
 
 @pytest.mark.parametrize("enabled, queried, engines, status", [

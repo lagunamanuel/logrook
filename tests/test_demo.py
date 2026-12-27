@@ -3,18 +3,18 @@ import json
 
 import pytest
 
-from logsentry.main import main
+from logrook.main import main
 
 
 @pytest.fixture
 def demo(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("VT_API_KEY", "unused")
-    monkeypatch.setattr("logsentry.main.check_ip_virustotal",
+    monkeypatch.setattr("logrook.main.check_ip_virustotal",
                         lambda *a, **kw: pytest.fail("Unexpected VirusTotal lookup"))
 
     def run(*options):
-        monkeypatch.setattr("sys.argv", ["logsentry", "--demo", *options])
+        monkeypatch.setattr("sys.argv", ["logrook", "--demo", *options])
         main()
 
     return run

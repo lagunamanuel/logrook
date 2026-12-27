@@ -6,8 +6,8 @@ from unittest.mock import patch
 import pytest
 import requests
 
-from logsentry.main import main
-from logsentry.parser import analyze_log
+from logrook.main import main
+from logrook.parser import analyze_log
 
 
 @pytest.fixture
@@ -23,7 +23,7 @@ def scan(tmp_path, monkeypatch):
     )
 
     def run(*options):
-        monkeypatch.setattr("sys.argv", ["logsentry", "-l", "auth.log", "-t", "1", *options])
+        monkeypatch.setattr("sys.argv", ["logrook", "-l", "auth.log", "-t", "1", *options])
         main()
 
     return run
@@ -40,8 +40,8 @@ def rows(path):
 ])
 def test_both_formats_share_analysis_and_lookups(scan, tmp_path, capsys, outputs):
     response = {"data": {"attributes": {"last_analysis_stats": {"malicious": 0}}}}
-    with patch("logsentry.main.analyze_log", wraps=analyze_log) as analyze, \
-            patch("logsentry.main.check_ip_virustotal", return_value=response) as vt:
+    with patch("logrook.main.analyze_log", wraps=analyze_log) as analyze, \
+            patch("logrook.main.check_ip_virustotal", return_value=response) as vt:
         scan(*outputs, "--vt-premium", "--local-first", "-w", "60", "-e",
              "--ip", "8.8.8.8", "--ip", "2001:DB8::1")
     analyze.assert_called_once()
@@ -69,7 +69,7 @@ def test_both_formats_share_analysis_and_lookups(scan, tmp_path, capsys, outputs
 @pytest.mark.parametrize("mode", [("--vt",), ("--vt-premium", "--local-first")])
 def test_vt_error_keeps_credentials_out_of_cli_and_exports(scan, tmp_path, capsys, mode):
     """A failed lookup must not copy exception details into either report or stream."""
-    with patch("logsentry.api.requests.get") as get:
+    with patch("logrook.api.requests.get") as get:
         get.side_effect = requests.exceptions.Timeout("private diagnostic: fake_key")
         scan(*mode, "--ip", "8.8.8.8", "-e", "-o", "a.csv", "-o", "a.json")
 
@@ -146,7 +146,7 @@ def test_output_conflicts_rejected_before_analysis(scan, tmp_path, alias):
         (tmp_path / alias).symlink_to(target)
     elif alias == "hardlink.json":
         os.link(target, tmp_path / alias)
-    with patch("logsentry.main.analyze_log", return_value=[]) as analyze:
+    with patch("logrook.main.analyze_log", return_value=[]) as analyze:
         with pytest.raises(SystemExit) as exc:
             scan("-o", "a.csv", "-o", alias)
     assert exc.value.code == 2
@@ -155,7 +155,7 @@ def test_output_conflicts_rejected_before_analysis(scan, tmp_path, alias):
 
 
 def test_both_exports_stop_at_same_completed_ip(scan, tmp_path):
-    with patch("logsentry.main.check_ip_virustotal", side_effect=[{}, KeyboardInterrupt()]):
+    with patch("logrook.main.check_ip_virustotal", side_effect=[{}, KeyboardInterrupt()]):
         with pytest.raises(SystemExit) as exc:
             scan("--vt-premium", "--local-first", "--evidence-all", "-o", "a.json", "-o", "b.csv")
     assert exc.value.code == 130

@@ -6,14 +6,14 @@ import os
 import sys
 from typing import Optional, TextIO
 
-from logsentry.boxes import (
+from logrook.boxes import (
     render_box_field,
     render_ip_context,
     render_lookup_context,
 )
-from logsentry.branding import render_banner
-from logsentry.parser import IPSummary
-from logsentry.terminal import (
+from logrook.branding import render_banner
+from logrook.parser import IPSummary
+from logrook.terminal import (
     StatusSpinner,
     TerminalCapabilities,
     colorize,

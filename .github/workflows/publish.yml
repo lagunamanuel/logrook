@@ -1,4 +1,4 @@
-name: Publish LogSentry
+name: Publish LogRook
 
 on:
   workflow_dispatch:
@@ -19,7 +19,7 @@ jobs:
       - name: Require a stable version tag
         run: |
           [[ "$GITHUB_REF" =~ ^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
-            echo "::error::Select a release tag such as v1.6.1"
+            echo "::error::Select a release tag such as v1.6.5"
             exit 1
           }
 
@@ -37,8 +37,8 @@ jobs:
 
           with open("pyproject.toml", "rb") as file:
               project = tomllib.load(file)["project"]
-          if project["name"] != "logsentry" or os.environ["GITHUB_REF_NAME"] != "v" + project["version"]:
-              raise SystemExit("Release tag does not match LogSentry package metadata")
+          if project["name"] != "logrook" or os.environ["GITHUB_REF_NAME"] != "v" + project["version"]:
+              raise SystemExit("Release tag does not match LogRook package metadata")
           PY
 
   verify:
@@ -52,13 +52,13 @@ jobs:
     timeout-minutes: 10
     environment:
       name: testpypi
-      url: https://test.pypi.org/project/logsentry/
+      url: https://test.pypi.org/project/logrook/
     permissions:
       id-token: write
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: logsentry-distributions
+          name: logrook-distributions
           path: dist
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
@@ -72,12 +72,12 @@ jobs:
     # Configure required reviewers on this environment before the first run.
     environment:
       name: pypi
-      url: https://pypi.org/project/logsentry/
+      url: https://pypi.org/project/logrook/
     permissions:
       id-token: write
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: logsentry-distributions
+          name: logrook-distributions
           path: dist
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3

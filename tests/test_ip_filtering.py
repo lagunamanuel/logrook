@@ -4,8 +4,8 @@ from unittest.mock import call, patch
 
 import pytest
 
-from logsentry.main import main
-from logsentry.parser import analyze_log
+from logrook.main import main
+from logrook.parser import analyze_log
 
 
 @pytest.fixture
@@ -38,7 +38,7 @@ def scan_files(tmp_path, monkeypatch):
 
 def _argv(log_file, output_file, *options):
     return [
-        "logsentry",
+        "logrook",
         "-l", str(log_file),
         "-t", "2",
         "-o", str(output_file),
@@ -172,7 +172,7 @@ def test_cli_single_ip_limits_output_and_csv_without_enabling_vt(
         "sys.argv", _argv(log_file, output_file, "--ip", "1.1.1.1"),
     )
 
-    with patch("logsentry.main.check_ip_virustotal") as query:
+    with patch("logrook.main.check_ip_virustotal") as query:
         main()
 
     rows = _csv_rows(output_file)
@@ -218,8 +218,8 @@ def test_cli_repeated_filters_preserve_order_eligibility_and_modes(
     }
 
     with (
-        patch("logsentry.main.check_ip_virustotal", return_value=response) as query,
-        patch("logsentry.main.time.sleep") as sleep,
+        patch("logrook.main.check_ip_virustotal", return_value=response) as query,
+        patch("logrook.main.time.sleep") as sleep,
     ):
         main()
 
@@ -256,8 +256,8 @@ def test_cli_no_matching_results_never_queries_or_creates_csv(
     )
 
     with (
-        patch("logsentry.main.check_ip_virustotal") as query,
-        patch("logsentry.main.time.sleep") as sleep,
+        patch("logrook.main.check_ip_virustotal") as query,
+        patch("logrook.main.time.sleep") as sleep,
     ):
         main()
 
@@ -287,7 +287,7 @@ def test_ipv6_enrichment_only_sends_public_normalized_ips(scan_files, monkeypatc
     monkeypatch.setenv("VT_API_KEY", "fake_key")
     monkeypatch.setattr("sys.argv", _argv(log_file, output_file, "-t", "1", "-e", *mode))
 
-    with patch("logsentry.api.requests.get") as get, patch("logsentry.main.time.sleep"):
+    with patch("logrook.api.requests.get") as get, patch("logrook.main.time.sleep"):
         get.return_value.status_code = 200
         get.return_value.json.return_value = {
             "data": {"attributes": {"last_analysis_stats": {"malicious": 2}}},
@@ -325,7 +325,7 @@ def test_cli_mixed_filters_normalize_before_analysis(scan_files, monkeypatch):
         "--ip", "::ffff:8.8.8.8", "--ip", "10.0.0.1", "--ip", "::1",
     ))
 
-    with patch("logsentry.main.analyze_log", wraps=analyze_log) as analyze:
+    with patch("logrook.main.analyze_log", wraps=analyze_log) as analyze:
         main()
 
     assert analyze.call_args.kwargs["ip_filter"] == {
@@ -353,7 +353,7 @@ def test_cli_invalid_or_unsupported_ip_is_rejected_before_analysis(
         "sys.argv", _argv(log_file, output_file, "--ip", "8.8.8.8", "--ip", value),
     )
 
-    with patch("logsentry.main.analyze_log") as analyze:
+    with patch("logrook.main.analyze_log") as analyze:
         with pytest.raises(SystemExit) as exc:
             main()
 

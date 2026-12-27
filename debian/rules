@@ -1,6 +1,6 @@
 #!/usr/bin/make -f
 
-export PYBUILD_NAME=logsentry
+export PYBUILD_NAME=logrook
 export PYBUILD_TEST_PYTEST=1
 
 %:

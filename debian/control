@@ -1,4 +1,4 @@
-Source: logsentry
+Source: logrook
 Section: admin
 Maintainer: Manuel Laguna Martinez <lagunamanuel8@gmail.com>
 Build-Depends:
@@ -10,18 +10,18 @@ Build-Depends:
  python3-requests <!nocheck>,
  python3-setuptools (>= 77.0.3),
 Standards-Version: 4.7.4
-Homepage: https://github.com/lagunamanuel/logsentry
-Vcs-Git: https://github.com/lagunamanuel/logsentry.git
-Vcs-Browser: https://github.com/lagunamanuel/logsentry
+Homepage: https://github.com/lagunamanuel/logrook
+Vcs-Git: https://github.com/lagunamanuel/logrook.git
+Vcs-Browser: https://github.com/lagunamanuel/logrook
 
-Package: logsentry
+Package: logrook
 Architecture: all
 Depends:
  ${misc:Depends},
  ${python3:Depends},
  python3-requests,
 Description: command-line tool for SSH authentication log analysis
- LogSentry analyzes failed SSH authentication attempts from Linux
+ LogRook analyzes failed SSH authentication attempts from Linux
  authentication logs. It groups attempts by IPv4 or IPv6 address
  and identifies targeted accounts and periods of concentrated activity.
  .

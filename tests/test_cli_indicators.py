@@ -1,9 +1,9 @@
 import io
-from logsentry.parser import IPSummary
+from logrook.parser import IPSummary
 import pytest
 
-from logsentry.display import ConsoleDisplay
-from logsentry.main import main
+from logrook.display import ConsoleDisplay
+from logrook.main import main
 
 
 class OutputStream(io.StringIO):
@@ -103,7 +103,7 @@ def test_cli_errors_use_consistent_markers_and_stderr_colors(
     monkeypatch.setattr("sys.stderr.isatty", lambda: interactive)
     monkeypatch.setattr(
         "sys.argv",
-        ["logsentry", "-l", "auth.log", *extra_args],
+        ["logrook", "-l", "auth.log", *extra_args],
     )
 
     with pytest.raises(SystemExit) as exc:
@@ -114,7 +114,8 @@ def test_cli_errors_use_consistent_markers_and_stderr_colors(
     assert captured.out == ""
     assert "[ERROR]" in captured.err
     assert expected in captured.err
-    assert "__..---..__" not in captured.err
+    assert ".----." not in captured.err
+    assert "_..------.._" not in captured.err
 
     if interactive and not no_color:
         assert "\x1b[31m[ERROR]" in captured.err

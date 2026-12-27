@@ -3,8 +3,8 @@ import re
 
 import pytest
 
-from logsentry.boxes import render_ip_context, render_lookup_context
-from logsentry.parser import IPSummary, WindowSummary
+from logrook.boxes import render_ip_context, render_lookup_context
+from logrook.parser import IPSummary, WindowSummary
 
 
 def test_render_ip_context_separates_global_and_window_data():

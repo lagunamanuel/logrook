@@ -3,7 +3,7 @@ from unittest.mock import call, patch
 
 import pytest
 
-from logsentry.main import main
+from logrook.main import main
 
 
 VT_RESPONSE = {
@@ -47,14 +47,14 @@ def scan_files(tmp_path, monkeypatch):
     )
     monkeypatch.setattr("sys.stdout.isatty", lambda: False)
     monkeypatch.setattr("sys.stderr.isatty", lambda: False)
-    monkeypatch.setattr("logsentry.main.time.monotonic", lambda: 100.0)
+    monkeypatch.setattr("logrook.main.time.monotonic", lambda: 100.0)
     monkeypatch.setenv("VT_API_KEY", "fake_key")
     return log_file, output_file
 
 
 def _argv(log_file, output_file, *options):
     return [
-        "logsentry", "-l", str(log_file), "-t", "2",
+        "logrook", "-l", str(log_file), "-t", "2",
         "-o", str(output_file), *options,
     ]
 
@@ -103,8 +103,8 @@ def test_evidence_flags_export_the_same_sample_or_all_as_the_display(
     monkeypatch.setattr("sys.argv", _argv(log_file, output_file, *options))
 
     with (
-        patch("logsentry.main.check_ip_virustotal") as query,
-        patch("logsentry.main.time.sleep") as sleep,
+        patch("logrook.main.check_ip_virustotal") as query,
+        patch("logrook.main.time.sleep") as sleep,
     ):
         main()
 
@@ -152,7 +152,7 @@ def test_evidence_request_does_not_leak_into_a_subsequent_default_scan(
 ):
     """Both the parser defaults and normal output must stay evidence-free."""
     log_file, output_file = scan_files
-    with patch("logsentry.main.check_ip_virustotal") as query:
+    with patch("logrook.main.check_ip_virustotal") as query:
         monkeypatch.setattr("sys.argv", _argv(log_file, output_file))
         main()
         capsys.readouterr()
@@ -195,8 +195,8 @@ def test_evidence_composes_with_all_lookup_and_display_modes(
     monkeypatch.setattr("sys.argv", _argv(log_file, output_file, "-e", *mode))
 
     with (
-        patch("logsentry.main.check_ip_virustotal", return_value=VT_RESPONSE) as query,
-        patch("logsentry.main.time.sleep") as sleep,
+        patch("logrook.main.check_ip_virustotal", return_value=VT_RESPONSE) as query,
+        patch("logrook.main.time.sleep") as sleep,
     ):
         main()
 
@@ -235,7 +235,7 @@ def test_cli_window_evidence_excludes_outside_and_undated_attempts(
         ),
     )
 
-    with patch("logsentry.main.check_ip_virustotal") as query:
+    with patch("logrook.main.check_ip_virustotal") as query:
         main()
 
     output = capsys.readouterr().out
@@ -269,7 +269,7 @@ def test_cli_ip_filters_limit_evidence_and_external_queries(
         ),
     )
 
-    with patch("logsentry.main.check_ip_virustotal", return_value=VT_RESPONSE) as query:
+    with patch("logrook.main.check_ip_virustotal", return_value=VT_RESPONSE) as query:
         main()
 
     output = capsys.readouterr().out
@@ -307,8 +307,8 @@ def test_cancellation_with_evidence_exports_only_completed_ips(
             raise KeyboardInterrupt
 
     with (
-        patch("logsentry.main.check_ip_virustotal", side_effect=query),
-        patch("logsentry.main.time.sleep", side_effect=wait),
+        patch("logrook.main.check_ip_virustotal", side_effect=query),
+        patch("logrook.main.time.sleep", side_effect=wait),
     ):
         with pytest.raises(SystemExit) as exc:
             main()
@@ -337,7 +337,7 @@ def test_evidence_without_qualifying_ips_never_queries_or_creates_csv(
         "sys.argv", _argv(log_file, output_file, option, "-t", "9", "--vt"),
     )
 
-    with patch("logsentry.main.check_ip_virustotal") as query:
+    with patch("logrook.main.check_ip_virustotal") as query:
         main()
 
     assert "Found 0 unique IPs." in capsys.readouterr().out
@@ -356,7 +356,7 @@ def test_evidence_does_not_remove_explicit_vt_credential_requirement(
         "sys.argv", _argv(log_file, output_file, "-e", vt_mode),
     )
 
-    with patch("logsentry.main.analyze_log") as analyze:
+    with patch("logrook.main.analyze_log") as analyze:
         with pytest.raises(SystemExit) as exc:
             main()
 
@@ -368,7 +368,7 @@ def test_evidence_does_not_remove_explicit_vt_credential_requirement(
 
 def test_help_explains_evidence_options_and_all_mode_cost(monkeypatch, capsys):
     """Users must be able to discover sampling and the explicit all-mode cost."""
-    monkeypatch.setattr("sys.argv", ["logsentry", "--help"])
+    monkeypatch.setattr("sys.argv", ["logrook", "--help"])
     monkeypatch.setattr("sys.stdout.isatty", lambda: False)
 
     with pytest.raises(SystemExit) as exc:
@@ -400,9 +400,9 @@ def test_second_interrupt_during_detailed_partial_export_propagates(
         raise KeyboardInterrupt
 
     with (
-        patch("logsentry.main.check_ip_virustotal", return_value={}),
-        patch("logsentry.main.time.sleep", side_effect=KeyboardInterrupt),
-        patch("logsentry.reporter.export_to_csv", side_effect=interrupt_save),
+        patch("logrook.main.check_ip_virustotal", return_value={}),
+        patch("logrook.main.time.sleep", side_effect=KeyboardInterrupt),
+        patch("logrook.reporter.export_to_csv", side_effect=interrupt_save),
     ):
         with pytest.raises(KeyboardInterrupt):
             main()
@@ -457,7 +457,7 @@ def test_detailed_export_reports_a_write_error_without_false_success(
         assert rows[0]["attempt_username"] == "admin"
         raise OSError("test disk failure")
 
-    with patch("logsentry.reporter.export_to_csv", side_effect=fail_write):
+    with patch("logrook.reporter.export_to_csv", side_effect=fail_write):
         with pytest.raises(SystemExit) as exc:
             main()
 

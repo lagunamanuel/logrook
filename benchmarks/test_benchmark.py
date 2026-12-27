@@ -6,7 +6,7 @@ from pathlib import Path
 
 from benchmarks import benchmark
 from benchmarks.benchmark import generate
-from logsentry.parser import analyze_log
+from logrook.parser import analyze_log
 
 
 def test_synthetic_counts_and_repeatability(tmp_path):

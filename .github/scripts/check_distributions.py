@@ -13,8 +13,8 @@ project = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["pro
 description = Path(project["readme"]).read_text(encoding="utf-8").strip()
 license_text = Path("LICENSE").read_bytes()
 data_files = {
-    "docs/logsentry.1": "share/man/man1/logsentry.1",
-    "examples/auth.log": "share/logsentry/examples/auth.log",
+    "docs/logrook.1": "share/man/man1/logrook.1",
+    "examples/auth.log": "share/logrook/examples/auth.log",
 }
 dist = Path("dist")
 wheel, = dist.glob("*.whl")

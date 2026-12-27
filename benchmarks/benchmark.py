@@ -56,7 +56,7 @@ def measure(log, mode):
     outputs = [log.parent / f"report.{ext}" for ext in ("csv", "json")]
     for path in outputs:
         path.unlink(missing_ok=True)
-    args = [sys.executable, "-B", "-m", "logsentry.main", "-l", str(log)]
+    args = [sys.executable, "-B", "-m", "logrook.main", "-l", str(log)]
     args.extend(str(log.parent / v) if v.startswith("report.") else v for v in MODES[mode])
     start = time.perf_counter()
     pid = os.fork()

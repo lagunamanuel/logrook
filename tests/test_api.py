@@ -1,6 +1,6 @@
 from unittest.mock import patch, Mock
 import pytest
-from logsentry.api import check_ip_virustotal
+from logrook.api import check_ip_virustotal
 import requests
 
 def test_check_ip_missing_api_key(monkeypatch):
@@ -10,7 +10,7 @@ def test_check_ip_missing_api_key(monkeypatch):
         check_ip_virustotal("1.2.3.4")
 
 
-@patch("logsentry.api.requests.get")
+@patch("logrook.api.requests.get")
 def test_check_ip_success(mock_get, monkeypatch):
     """Should return the parsed JSON payload on a successful API response."""
     monkeypatch.setenv("VT_API_KEY", "fake_key")
@@ -25,7 +25,7 @@ def test_check_ip_success(mock_get, monkeypatch):
     assert mock_get.call_args.kwargs["timeout"] == (5, 20)
 
 
-@patch("logsentry.api.requests.get")
+@patch("logrook.api.requests.get")
 def test_check_ip_api_error(mock_get, monkeypatch):
     """Should return an empty dict when the API responds with a non-200 status."""
     monkeypatch.setenv("VT_API_KEY", "fake_key")
@@ -44,7 +44,7 @@ def test_check_ip_api_error(mock_get, monkeypatch):
         requests.exceptions.ConnectionError("connection failed"),
     ],
 )
-@patch("logsentry.api.requests.get")
+@patch("logrook.api.requests.get")
 def test_check_ip_network_errors_return_empty_dict(
     mock_get, monkeypatch, capsys, error,
 ):
@@ -56,7 +56,7 @@ def test_check_ip_network_errors_return_empty_dict(
     assert "[!] Error:" in capsys.readouterr().out
 
 
-@patch("logsentry.api.requests.get")
+@patch("logrook.api.requests.get")
 def test_check_ip_invalid_json_returns_empty_dict(mock_get, monkeypatch, capsys):
     """A malformed JSON response should not abort the scan."""
     monkeypatch.setenv("VT_API_KEY", "fake_key")
@@ -71,7 +71,7 @@ def test_check_ip_invalid_json_returns_empty_dict(mock_get, monkeypatch, capsys)
 
 
 @pytest.mark.parametrize("payload", [None, [], "unexpected"])
-@patch("logsentry.api.requests.get")
+@patch("logrook.api.requests.get")
 def test_check_ip_rejects_non_object_json(
     mock_get, monkeypatch, capsys, payload,
 ):

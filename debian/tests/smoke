@@ -10,17 +10,17 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 
-assert requires("logsentry") == ["requests"], "APT manages the requests version"
+assert requires("logrook") == ["requests"], "APT manages the requests version"
 
 with TemporaryDirectory(dir=os.environ.get("AUTOPKGTEST_TMP")) as directory:
     os.chdir(directory)
     os.environ["PATH"] = "/usr/bin:/bin"
     os.environ.pop("PYTHONPATH", None)
     os.environ.pop("VT_API_KEY", None)
-    subprocess.run(["man", "-P", "cat", "1", "logsentry"],
+    subprocess.run(["man", "-P", "cat", "1", "logrook"],
                    stdout=subprocess.DEVNULL, check=True)
     subprocess.run(
-        ["logsentry", "--demo", "-e", "-o", "attempts.csv", "-o", "report.json"],
+        ["logrook", "--demo", "-e", "-o", "attempts.csv", "-o", "report.json"],
         check=True,
     )
     report = json.loads(Path("report.json").read_text(encoding="utf-8"))

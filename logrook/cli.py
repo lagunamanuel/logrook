@@ -7,12 +7,12 @@ import os
 import sys
 from pathlib import Path
 from typing import Optional
-from logsentry.branding import render_banner
-from logsentry.parser import normalize_ip
-from logsentry.terminal import colorize, detect_terminal
+from logrook.branding import render_banner
+from logrook.parser import normalize_ip
+from logrook.terminal import colorize, detect_terminal
 
 
-class LogSentryArgumentParser(argparse.ArgumentParser):
+class LogRookArgumentParser(argparse.ArgumentParser):
     """
     Adds application branding to interactive help output.
 
@@ -110,20 +110,20 @@ def demo_log_path() -> str:
     return str(
         Path(sys.prefix)
         / "share"
-        / "logsentry"
+        / "logrook"
         / "examples"
         / "auth.log"
     )
 
 
-def build_parser() -> LogSentryArgumentParser:
+def build_parser() -> LogRookArgumentParser:
     """
     Builds the command-line parser without reading arguments or log files.
 
     Returns:
-        LogSentryArgumentParser: Parser with supported options and help.
+        LogRookArgumentParser: Parser with supported options and help.
     """
-    parser = LogSentryArgumentParser(
+    parser = LogRookArgumentParser(
         description=(
             "Analyze SSH authentication failures locally, "
             "with optional VirusTotal enrichment."
@@ -131,13 +131,13 @@ def build_parser() -> LogSentryArgumentParser:
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=(
             "EXAMPLES\n"
-            "  logsentry --demo\n"
-            "  logsentry -l auth.log\n"
-            "  logsentry -l auth.log -t 5 -w 300 -o results.csv\n"
-            "  logsentry -l auth.log --vt --local-first -o results.csv\n"
-            "  logsentry -l auth.log --ip 8.8.8.8 --ip 1.1.1.1\n"
-            "  logsentry -l auth.log --ip 8.8.8.8 -e\n"
-            "  logsentry -l auth.log -t 5 -w 60 --evidence-all\n"
+            "  logrook --demo\n"
+            "  logrook -l auth.log\n"
+            "  logrook -l auth.log -t 5 -w 300 -o results.csv\n"
+            "  logrook -l auth.log --vt --local-first -o results.csv\n"
+            "  logrook -l auth.log --ip 8.8.8.8 --ip 1.1.1.1\n"
+            "  logrook -l auth.log --ip 8.8.8.8 -e\n"
+            "  logrook -l auth.log -t 5 -w 60 --evidence-all\n"
             "\n"
             "Local analysis is the default.\n"
             "Set VT_API_KEY to use --vt or --vt-premium.\n"

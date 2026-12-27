@@ -1,11 +1,11 @@
 # Offline CLI benchmarks
 
 Run on Linux from a Git checkout with the same Python environment used for
-LogSentry. The benchmark uses only the standard library. Choose a **new**
+LogRook. The benchmark uses only the standard library. Choose a **new**
 output directory on a local disk with at least 2 GiB free.
 
 ```bash
-python benchmarks/benchmark.py ~/logsentry-run --full-matrix
+python benchmarks/benchmark.py ~/logrook-run --full-matrix
 ```
 
 The full matrix measures 60 combinations (300 measured processes
@@ -13,8 +13,8 @@ and 60 warm-ups). Omit `--full-matrix` to limit the two largest inputs to
 `basic`, `filter` and `sample`. For a quick smoke test:
 
 ```bash
-python benchmarks/benchmark.py ~/logsentry-small --sizes 1000 10000 --runs 2
-python benchmarks/benchmark.py ~/logsentry-scaling --basic-only
+python benchmarks/benchmark.py ~/logrook-small --sizes 1000 10000 --runs 2
+python benchmarks/benchmark.py ~/logrook-scaling --basic-only
 ```
 
 ## What is measured
@@ -65,7 +65,7 @@ SHA-256 and copies it into temporary storage. It never downloads data.
 This profile omits the synthetic address filter and `many_ips`.
 
 ```bash
-python benchmarks/benchmark.py ~/logsentry-loghub --loghub /path/to/OpenSSH_2k.log
+python benchmarks/benchmark.py ~/logrook-loghub --loghub /path/to/OpenSSH_2k.log
 ```
 
 ## Results
@@ -77,7 +77,7 @@ python benchmarks/benchmark.py ~/logsentry-loghub --loghub /path/to/OpenSSH_2k.l
 
 Reports and logs are temporary. Keep the four result files together.
 To regenerate a chart from the completed combinations in a partial run,
-use `python benchmarks/chart.py ~/logsentry-run`.
+use `python benchmarks/chart.py ~/logrook-run`.
 Compare clean checkouts on the same host with matching input hashes,
 Python versions and options. These results describe specific workloads;
 they do not measure detection accuracy or establish general resource bounds.
@@ -85,7 +85,7 @@ they do not measure detection accuracy or establish general resource bounds.
 ## Reference results
 
 Measured on Fedora Linux 45, Intel Core i5-12500H, 15.26 GiB usable RAM,
-Python 3.15.3. The CLI came from [06440a6](https://github.com/lagunamanuel/logsentry/commit/06440a6dda5eb56d0b2df80efc0bc2134cfdb72f).
+Python 3.15.3. The CLI came from [06440a6](https://github.com/lagunamanuel/logrook/commit/06440a6dda5eb56d0b2df80efc0bc2134cfdb72f).
 Use the benchmark scripts from this release with that CLI to reproduce the workload.
 The [scaling series](results/basic.csv) was run separately with `--basic-only`
 without other tests running. Its medians differ slightly from the full matrix.

@@ -3,8 +3,8 @@ requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "logsentry"
-version = "1.6.4"
+name = "logrook"
+version = "1.6.5"
 description = "Lightweight CLI for local SSH authentication log analysis with optional VirusTotal enrichment"
 readme = "README-PyPI.md"
 requires-python = ">=3.9"
@@ -39,18 +39,18 @@ classifiers = [
 dependencies = ["requests>=2.32.4"]
 
 [project.urls]
-Homepage = "https://github.com/lagunamanuel/logsentry"
-Repository = "https://github.com/lagunamanuel/logsentry"
-Documentation = "https://github.com/lagunamanuel/logsentry#readme"
-Issues = "https://github.com/lagunamanuel/logsentry/issues"
-Changelog = "https://github.com/lagunamanuel/logsentry/releases"
+Homepage = "https://github.com/lagunamanuel/logrook"
+Repository = "https://github.com/lagunamanuel/logrook"
+Documentation = "https://github.com/lagunamanuel/logrook#readme"
+Issues = "https://github.com/lagunamanuel/logrook/issues"
+Changelog = "https://github.com/lagunamanuel/logrook/releases"
 
 [project.scripts]
-logsentry = "logsentry.main:main"
+logrook = "logrook.main:main"
 
 [tool.setuptools]
-packages = ["logsentry"]
+packages = ["logrook"]
 
 [tool.setuptools.data-files]
-"share/man/man1" = ["docs/logsentry.1"]
-"share/logsentry/examples" = ["examples/auth.log"]
+"share/man/man1" = ["docs/logrook.1"]
+"share/logrook/examples" = ["examples/auth.log"]

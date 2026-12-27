@@ -2,7 +2,7 @@ from datetime import datetime
 
 import pytest
 
-from logsentry import parser as log_parser
+from logrook import parser as log_parser
 
 
 def _final_entries(lines, *, capture_sources=True):

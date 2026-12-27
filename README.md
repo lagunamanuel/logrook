@@ -1,4 +1,4 @@
-<h1 align="center"><img src="docs/screenshots/banner.png" width="700" alt="LogSentry"></h1>
+<h1 align="center"><img src="docs/screenshots/banner.png" width="700" alt="LogRook"></h1>
 
 <p align="center">
   <strong>SSH authentication log triage, with context before conclusions.</strong><br>
@@ -6,9 +6,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/lagunamanuel/logsentry/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/lagunamanuel/logsentry/ci.yml?style=flat-square&amp;label=CI&amp;labelColor=24292f" alt="CI"></a>
-  <a href="https://pypi.org/project/logsentry/"><img src="https://img.shields.io/pypi/v/logsentry?style=flat-square&amp;label=PyPI&amp;labelColor=24292f&amp;color=0e7490" alt="Latest LogSentry version on PyPI"></a>
-  <a href="#installation"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpypi.org%2Fpypi%2Flogsentry%2Fjson&amp;query=%24.info.requires_python&amp;style=flat-square&amp;label=Python&amp;labelColor=24292f&amp;color=0e7490" alt="Python version required by the latest PyPI release"></a>
+  <a href="https://github.com/lagunamanuel/logrook/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/lagunamanuel/logrook/ci.yml?style=flat-square&amp;label=CI&amp;labelColor=24292f" alt="CI"></a>
+  <a href="https://pypi.org/project/logrook/"><img src="https://img.shields.io/pypi/v/logrook?style=flat-square&amp;label=PyPI&amp;labelColor=24292f&amp;color=0e7490" alt="Latest LogRook version on PyPI"></a>
+  <a href="#installation"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpypi.org%2Fpypi%2Flogrook%2Fjson&amp;query=%24.info.requires_python&amp;style=flat-square&amp;label=Python&amp;labelColor=24292f&amp;color=0e7490" alt="Python version required by the latest PyPI release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-0e7490?style=flat-square&amp;labelColor=24292f" alt="GPLv3 license"></a>
 </p>
 
@@ -24,20 +24,20 @@
 </p>
 
 <p align="center">
-  <a href="docs/screenshots/overview.png"><img src="docs/screenshots/overview.png" width="700" alt="Local scan of examples/auth.log showing seven failures from 192.0.2.42 and five from 2001:db8::7"></a>
+  <a href="docs/screenshots/overview.png"><img src="docs/screenshots/overview.png" width="700" alt="Offline demo showing seven failures from 192.0.2.42 and five from 2001:db8::7"></a>
 </p>
 
-LogSentry is a lightweight command-line tool for system administrators, incident responders and forensic analysts investigating failed SSH logins.
+LogRook is a lightweight command-line tool for system administrators, incident responders and forensic analysts investigating failed SSH logins.
 
-**One SSH attempt can produce two log lines.** A search with `grep` may find both `Invalid user` and `Failed password` for the same attempt. LogSentry counts matching pairs once and can show both original lines so you can verify the count.
+**One SSH attempt can produce two log lines.** A search with `grep` may find both `Invalid user` and `Failed password` for the same attempt. LogRook counts matching pairs once and can show both original lines so you can verify the count.
 
-LogSentry fills the gap between one-off shell pipelines and full log analysis platforms. With a single command, you can group failures by IPv4 or IPv6 address, see which accounts were targeted and find the busiest time window for each IP. You can run it directly on a collected file without writing a custom script or indexing the log.
+LogRook fills the gap between one-off shell pipelines and full log analysis platforms. With a single command, you can group failures by IPv4 or IPv6 address, see which accounts were targeted and find the busiest time window for each IP. You can run it directly on a collected file without writing a custom script or indexing the log.
 
 Analysis runs locally by default. You can optionally check selected public IPs with VirusTotal.
 
 ## Use cases
 
-| Use case | How LogSentry helps |
+| Use case | How LogRook helps |
 | --- | --- |
 | **System administration** | Review failed SSH logins on a Linux server and find IPs that reach a threshold within a time window. |
 | **Incident response** | Investigate which accounts a suspicious IP targeted and when its activity peaked. |
@@ -46,54 +46,59 @@ Analysis runs locally by default. You can optionally check selected public IPs w
 
 ## Installation
 
+**Moving from LogSentry?** Starting with 1.6.5, the package and command are
+`logrook`. Install it separately, run `logrook --demo`, then update scripts
+and scheduled jobs before removing the old installation. `pipx upgrade logsentry`
+will not switch packages. Existing CLI options and report formats are unchanged.
+
 ### PyPI (recommended)
 
-Install LogSentry from [PyPI](https://pypi.org/project/logsentry/) with
+Install LogRook from [PyPI](https://pypi.org/project/logrook/) with
 [pipx](https://pipx.pypa.io/) and **Python 3.9+**:
 
 ```bash
-pipx install logsentry
-logsentry --help
+pipx install logrook
+logrook --help
 ```
 
 To update an installation from PyPI:
 
 ```bash
-pipx upgrade logsentry
+pipx upgrade logrook
 ```
 
 ### Debian package
 
-Starting with **1.6.2**, download the `.deb` from
-[GitHub Releases](https://github.com/lagunamanuel/logsentry/releases).
+Download the LogRook `.deb` from
+[GitHub Releases](https://github.com/lagunamanuel/logrook/releases).
 From the download directory, use the actual filename:
 
 ```bash
-sudo apt install ./logsentry_1.6.4-1_all.deb
+sudo apt install ./logrook_1.6.5-1_all.deb
 ```
 
 APT installs the dependencies. This is a standalone package distributed
 by the project. To upgrade, install the newer `.deb` the same way.
-To uninstall, run `sudo apt remove logsentry`.
+To uninstall, run `sudo apt remove logrook`.
 
 Choose one installation method so an older executable on your `PATH`
-does not take precedence. `command -v logsentry` shows which one will run.
+does not take precedence. `command -v logrook` shows which one will run.
 
 <details>
 <summary>Install a wheel from GitHub Releases</summary>
 
 Download the `.whl` file from
-[the latest release](https://github.com/lagunamanuel/logsentry/releases/latest)
+[the latest release](https://github.com/lagunamanuel/logrook/releases/latest)
 and run the following from the download directory:
 
 ```bash
 # Replace VERSION with the version in the downloaded filename.
-pipx install ./logsentry-VERSION-py3-none-any.whl
-logsentry --help
+pipx install ./logrook-VERSION-py3-none-any.whl
+logrook --help
 ```
 
 To replace a previous wheel installation, download the new wheel and run
-`pipx install --force ./logsentry-VERSION-py3-none-any.whl` with its actual filename.
+`pipx install --force ./logrook-VERSION-py3-none-any.whl` with its actual filename.
 
 </details>
 
@@ -103,10 +108,10 @@ To replace a previous wheel installation, download the new wheel and run
 These shell examples use a Linux/macOS-style environment.
 
 ```bash
-git clone https://github.com/lagunamanuel/logsentry.git
-cd logsentry
+git clone https://github.com/lagunamanuel/logrook.git
+cd logrook
 pipx install .
-logsentry --help
+logrook --help
 ```
 
 For an editable development environment and tests, see [Development](#development).
@@ -115,12 +120,12 @@ For an editable development environment and tests, see [Development](#developmen
 
 ## Quick start
 
-**Try it offline.** LogSentry 1.6.2 and later include a [synthetic SSH log](examples/auth.log).
+**Try it offline.** LogRook 1.6.2 and later include a [synthetic SSH log](examples/auth.log).
 You can explore it without an SSH server, system log permissions or an API key:
 
 ```bash
-logsentry --demo
-logsentry --demo -w 60 -e
+logrook --demo
+logrook --demo -w 60 -e
 ```
 
 The first command shows the **two IPs** in the overview screenshot.
@@ -128,7 +133,7 @@ Only `192.0.2.42` qualifies in the second scan: its seven failures span
 exactly 60 seconds. The five IPv6 failures span nearly three minutes.
 [Follow the walkthrough](examples/README.md) to trace a correlated attempt and export the evidence.
 
-Use `logsentry --help` for a summary or `man logsentry` for the full manual
+Use `logrook --help` for a summary or `man logrook` for the full manual
 on systems with a manual viewer. Minimal images may omit manual pages.
 For your own file, replace `--demo` with `-l PATH`.
 
@@ -138,25 +143,25 @@ default. Omit `--no-vt` and replace `--premium` with `--vt-premium`.
 **Local analysis — no API key or external requests:**
 
 ```bash
-logsentry -l auth.log
+logrook -l auth.log
 ```
 
 **Inspect the source lines behind selected results:**
 
 ```bash
-logsentry -l auth.log --ip 8.8.8.8 -e
+logrook -l auth.log --ip 8.8.8.8 -e
 ```
 
 **Save the same findings for a spreadsheet and a script:**
 
 ```bash
-logsentry -l auth.log -e -o results.csv -o report.json
+logrook -l auth.log -e -o results.csv -o report.json
 ```
 
 **Offline forensic analysis:**
 
 ```bash
-logsentry -l evidence/auth.log --evidence-all -o findings.json -o findings.csv
+logrook -l evidence/auth.log --evidence-all -o findings.json -o findings.csv
 ```
 
 Run this from a working directory containing an `evidence/` folder. Both reports
@@ -167,7 +172,7 @@ meet the threshold. The reports are written outside the evidence folder.
 
 ```bash
 export VT_API_KEY="your_api_key_here"
-logsentry -l auth.log --vt
+logrook -l auth.log --vt
 ```
 
 The default threshold is **5 counted failed attempts per IP across the whole file**. No external requests are made unless `--vt` or `--vt-premium` is supplied, even when `VT_API_KEY` is configured. With enrichment enabled, only selected, globally routable unicast IPs are queried; usernames, timestamps and log contents are never sent to VirusTotal.
@@ -176,10 +181,10 @@ The default threshold is **5 counted failed attempts per IP across the whole fil
 
 | Mode | Command | What appears |
 | --- | --- | --- |
-| **Local only** — default | `logsentry -l auth.log` | Context boxes only; no external requests |
-| **Sequential enrichment** | `logsentry -l auth.log --vt` | One context box with its VT lookup, then the next IP |
-| **Local-first enrichment** | `logsentry -l auth.log --vt --local-first` | All local context first, then compact IP + VT boxes |
-| **Premium enrichment** | `logsentry -l auth.log --vt-premium` | VT lookups without delays; combine with `--local-first` if desired |
+| **Local only** — default | `logrook -l auth.log` | Context boxes only; no external requests |
+| **Sequential enrichment** | `logrook -l auth.log --vt` | One context box with its VT lookup, then the next IP |
+| **Local-first enrichment** | `logrook -l auth.log --vt --local-first` | All local context first, then compact IP + VT boxes |
+| **Premium enrichment** | `logrook -l auth.log --vt-premium` | VT lookups without delays; combine with `--local-first` if desired |
 
 ### Local first: inspect context before enrichment
 
@@ -209,26 +214,26 @@ Click either panel to enlarge. These are consecutive excerpts from the [same exe
 
 ```bash
 # At least 10 counted failures per IP across the whole file.
-logsentry -l auth.log -t 10
+logrook -l auth.log -t 10
 
 # At least 5 counted failures per IP within an inclusive 60-second window.
-logsentry -l auth.log -t 5 -w 60
+logrook -l auth.log -t 5 -w 60
 ```
 
 ### Filter specific IPs
 
 ```bash
 # Analyze one IPv6 address.
-logsentry -l auth.log --ip 2001:db8::1
+logrook -l auth.log --ip 2001:db8::1
 
 # Analyze one IPv4 address.
-logsentry -l auth.log --ip 8.8.8.8
+logrook -l auth.log --ip 8.8.8.8
 
 # Select multiple addresses while keeping threshold and window conditions.
-logsentry -l auth.log --ip 8.8.8.8 --ip 2001:db8::1 -t 5 -w 60
+logrook -l auth.log --ip 8.8.8.8 --ip 2001:db8::1 -t 5 -w 60
 ```
 
-Without `--ip`, LogSentry considers both address families. Repeat `--ip`
+Without `--ip`, LogRook considers both address families. Repeat `--ip`
 to select a subset. Results retain file order and must still meet the
 threshold and window conditions.
 
@@ -246,13 +251,13 @@ or bracketed ports. IPv4 octets must have no leading zeros.
 
 ```bash
 # Show up to 5 counted attempts per qualifying IP.
-logsentry -l auth.log -e
+logrook -l auth.log -e
 
 # Inspect a sample from the selected activity window for one IP.
-logsentry -l auth.log --ip 8.8.8.8 -t 5 -w 60 -e
+logrook -l auth.log --ip 8.8.8.8 -t 5 -w 60 -e
 
 # Show every counted attempt in that scope.
-logsentry -l auth.log --ip 8.8.8.8 -t 5 -w 60 --evidence-all
+logrook -l auth.log --ip 8.8.8.8 -t 5 -w 60 --evidence-all
 ```
 
 <p align="center">
@@ -313,19 +318,19 @@ with `-e`, or all attempts in scope with `--evidence-all`.
 
 `--vt` and `--vt-premium` are mutually exclusive. Neither option verifies your account's subscription or increases its quota.
 
-Run `logsentry --help` for the current interactive help.
+Run `logrook --help` for the current interactive help.
 
 </details>
 
 ## Results and export
 
-**One scan, multiple files.** Repeat `-o` in either order. LogSentry
+**One scan, multiple files.** Repeat `-o` in either order. LogRook
 analyzes the log once and reuses the same completed results and VirusTotal
 lookups for every destination.
 
 ```bash
 # Save structured results and a CSV from the same activity window.
-logsentry --demo -w 60 -e -o attempts.csv -o report.json
+logrook --demo -w 60 -e -o attempts.csv -o report.json
 ```
 
 <p align="center">
@@ -334,20 +339,20 @@ logsentry --demo -w 60 -e -o attempts.csv -o report.json
 
 ```bash
 # Export one summary row per completed IP.
-logsentry -l auth.log --vt --local-first -o results.csv
+logrook -l auth.log --vt --local-first -o results.csv
 
 # Export up to 5 evidence attempts per completed IP, with their context.
-logsentry -l auth.log -e -o evidence.csv
+logrook -l auth.log -e -o evidence.csv
 
 # Export every attempt in the selected window for one IP.
-logsentry -l auth.log --ip 8.8.8.8 -t 5 -w 60 --evidence-all -o evidence-all.csv
+logrook -l auth.log --ip 8.8.8.8 -t 5 -w 60 --evidence-all -o evidence-all.csv
 ```
 
 Filenames ending in `.json` (case-insensitive) produce UTF-8 JSON.
 All other names, including those without an extension, produce CSV.
 **If a script previously wrote CSV to a `.json` filename, rename its destination.**
 Each destination must be distinct from the input log and other outputs.
-LogSentry checks for duplicate paths and links before analysis.
+LogRook checks for duplicate paths and links before analysis.
 
 | Format | Without evidence | With `-e` or `--evidence-all` |
 | --- | --- | --- |
@@ -357,7 +362,7 @@ LogSentry checks for duplicate paths and links before analysis.
 <details>
 <summary>JSON schema v1 and example report</summary>
 
-For example, `logsentry -l auth.log -t 1 -e -o report.json` on a file
+For example, `logrook -l auth.log -t 1 -e -o report.json` on a file
 containing the single line below produces this report:
 
 ```json
@@ -450,7 +455,7 @@ Each report is written to a temporary file in the destination directory,
 then published by atomic replacement. A write failure or interruption before
 replacement leaves the previous report intact. This applies per file and
 does not guarantee durability after power loss. On a file I/O error,
-LogSentry reports the affected path and tries the remaining destinations.
+LogRook reports the affected path and tries the remaining destinations.
 
 Use a trusted, writable directory. Existing destinations must be regular
 files with a single hard link. Symbolic links and special files are rejected.
@@ -537,7 +542,7 @@ Undated attempts contribute to global totals, not dates or windows. Mixed timezo
 
 ## Performance and benchmarks
 
-In a local run, LogSentry processed **1 million synthetic lines in 5.585 seconds**
+In a local run, LogRook processed **1 million synthetic lines in 5.585 seconds**
 with **66.25 MiB peak resident memory**. The input contained 100,000 failed
 SSH attempts (two lines each) from eight IPs and 800,000 unrelated records.
 
@@ -554,7 +559,7 @@ Results depend on hardware, log composition and options.
 
 ## Scope and limitations
 
-- **Forensic scope.** LogSentry supports forensic triage. It does not acquire evidence, verify source file integrity, establish chain of custody or confirm a compromise.
+- **Forensic scope.** LogRook supports forensic triage. It does not acquire evidence, verify source file integrity, establish chain of custody or confirm a compromise.
 - **SSH authentication, IPv4 and IPv6.** Reads failed-password and invalid-user messages from a single UTF-8 file. Standard input and compressed logs are unsupported.
 - **Signals, not verdicts.** Thresholds identify activity for review. Successful logins do not count toward detections; neither a threshold nor VT reputation establishes malicious intent.
 - **Evidence is opt-in and included in every requested export.** Review original lines and log paths before sharing reports or screenshots. Evidence collection uses additional memory, even with the five-attempt display limit. Exporting both formats keeps both representations in memory.
@@ -564,7 +569,7 @@ Results depend on hardware, log composition and options.
 <details>
 <summary>Counting, correlation and timestamps</summary>
 
-LogSentry recognizes both `sshd[PID]` and `sshd-session[PID]` when correlating SSH log entries.
+LogRook recognizes both `sshd[PID]` and `sshd-session[PID]` when correlating SSH log entries.
 
 **Counting change in 1.6.4:** `-w` now uses the same `Failed password` and
 `Invalid user` records as whole-file analysis. Earlier windowed scans could
@@ -624,7 +629,7 @@ environment must have a required reviewer to pause for production approval.
 
 ## Security
 
-[Report a security issue privately](https://github.com/lagunamanuel/logsentry/security/advisories/new).
+[Report a security issue privately](https://github.com/lagunamanuel/logrook/security/advisories/new).
 Use synthetic examples and keep API keys, authentication logs and unredacted
 reports out of public issues. See the [security policy](SECURITY.md) for
 supported versions and coordinated disclosure.
