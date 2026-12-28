@@ -7,7 +7,7 @@ import os
 import sys
 from pathlib import Path
 from typing import Optional
-from logrook.branding import render_banner
+from logrook.branding import get_version_label, render_banner
 from logrook.parser import normalize_ip
 from logrook.terminal import colorize, detect_terminal, safe_text
 
@@ -150,10 +150,18 @@ def build_parser() -> LogRookArgumentParser:
     if hasattr(parser, "color"):
         parser.color = False
 
+
+    parser.add_argument(
+        "-V", "--version",
+        action="version",
+        version=get_version_label(),
+        help="Show the installed version and exit",
+    )
+
     detection = parser.add_argument_group("INPUT AND DETECTION")
     source = detection.add_mutually_exclusive_group(required=True)
     source.add_argument(
-        "-l", "--log",
+        "-l","-f", "--log",
         metavar="LOG",
         help="Path to the log file to analyze",
     )
@@ -176,7 +184,7 @@ def build_parser() -> LogRookArgumentParser:
         help="Require the threshold within this many seconds",
     )
     detection.add_argument(
-        "--ip",
+         "-i","--ip",
         action="append",
         metavar="IP",
         help="Only analyze this IPv4 or IPv6 address; repeat to select multiple addresses",
