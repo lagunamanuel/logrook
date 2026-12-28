@@ -189,6 +189,12 @@ def build_parser() -> LogRookArgumentParser:
         metavar="IP",
         help="Only analyze this IPv4 or IPv6 address; repeat to select multiple addresses",
     )
+    detection.add_argument(
+        "-u", "--user",
+        action="append",
+        metavar="USER",
+        help="Only analyze this exact username; repeat to select multiple users",
+    )
 
     enrichment = parser.add_argument_group("VIRUSTOTAL AND DISPLAY")
     vt_modes = enrichment.add_mutually_exclusive_group()
@@ -289,6 +295,14 @@ def validate_args(
             2,
             "[ERROR] --threshold must be positive\n",
         )
+    if args.user is not None:
+        if any(not user.strip() for user in args.user):
+            parser.exit(
+                2,
+                "[ERROR] --user requires a non-empty username\n",
+            )
+        args.user = set(args.user)
+
     if args.ip is not None:
         try:
             args.ip = {normalize_ip(value) for value in args.ip}

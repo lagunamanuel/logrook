@@ -479,6 +479,7 @@ def analyze_log(
         window_seconds: Optional[int] = None,
         diagnostics: Optional[AnalysisDiagnostics] = None,
         ip_filter: Optional[set[str]] = None,
+        user_filter: Optional[set[str]] = None,
         evidence_limit: Optional[int] = 0,
 ) -> list[IPSummary]:
     """
@@ -498,6 +499,9 @@ def analyze_log(
         ip_filter (Optional[set[str]]): Addresses to include. None includes
             all addresses; an empty set selects none. Threshold and window
             conditions still apply.
+        user_filter (Optional[set[str]]): Exact usernames to include.
+            None includes all users; an empty set selects none.
+            Applied before threshold and window calculations.
         evidence_limit (Optional[int]): Maximum evidence attempts per IP.
             Zero disables capture, a positive value limits the sample,
             and None includes all attempts in the selected scope.
@@ -537,6 +541,8 @@ def analyze_log(
             event = entry.event
             replaced = entry.replaced_line_number
             if ip_filter is not None and event.ip not in ip_filter:
+                continue
+            if user_filter is not None and event.username not in user_filter:
                 continue
             events = events_by_ip[event.ip]
             sources = (

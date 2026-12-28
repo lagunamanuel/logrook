@@ -123,6 +123,7 @@ def main() -> None:
             window_seconds=args.window,
             diagnostics=diagnostics,
             ip_filter=args.ip,
+            user_filter=args.user,
             evidence_limit=evidence_limit,
         )
     except (OSError, UnicodeDecodeError) as exc:
