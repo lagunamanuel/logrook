@@ -25,7 +25,7 @@ ISO_TIMESTAMP = re.compile(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|
 #   "Invalid user admin from 192.0.2.42"
 # Capture the complete source token; parse_event validates and normalizes it.
 EVENT_PATTERN = re.compile(
-    r'(?:(?P<kind>Failed|Accepted) \S+ for (?:invalid user )?|Invalid user )'
+    r'(?:(?P<kind>Failed|Accepted) (?P<method>\S+) for (?:invalid user )?|Invalid user )'
     r'(?P<username>\S+) from (?P<ip>\S+)'
 )
 
@@ -37,6 +37,9 @@ class LogEvent:
     kind: str  # "failed" or "accepted"
     username: str
     timestamp: Optional[datetime]
+    host: Optional[str] = None
+    method: Optional[str] = None
+
 
 @dataclass(frozen=True)
 class SourceLine:
@@ -230,12 +233,19 @@ def parse_event(line: str, year: Optional[int] = None) -> Optional[LogEvent]:
     except ValueError:
         return None
 
+    stamp = ISO_TIMESTAMP.match(line) or SYSLOG_TIMESTAMP.match(line)
+    process = _SSH_PROCESS.match(line, stamp.end()) if stamp else None
+    # Attribute only messages starting directly after the SSH process prefix.
+    host = process.group(1) if process and process.end() == match.start() else None
+
     kind = "accepted" if match.group("kind") == "Accepted" else "failed"
     return LogEvent(
         ip=ip,
         kind=kind,
         username=match.group("username"),
         timestamp=parse_timestamp(line, year),
+        host=host,
+        method=match.group("method"),
     )
 
 
