@@ -64,8 +64,8 @@ class EvidenceSummary:
 
 
 @dataclass(frozen=True)
-class _FailedEntry:
-    """Counted-event candidate with optional source references."""
+class _AuthEntry:
+    """Authentication event with optional source references."""
     line_number: int
     event: LogEvent
     replaced_line_number: Optional[int] = None
@@ -336,14 +336,15 @@ _CONNECTION_END = (
 _INVALID_USER_MATCH_SECONDS = 5
 
 
-def _iter_failed_entries(
+def _iter_auth_entries(
     lines,
     *,
     diagnostics: Optional[AnalysisDiagnostics] = None,
     capture_sources: bool = False,
+    include_accepted: bool = False,
 ):
     """
-    Yields failed-event candidates with optional source references.
+    Yield failure candidates and optionally dated SSH successes in file order.
 
     Args:
         lines: Iterable of log lines.
@@ -351,9 +352,10 @@ def _iter_failed_entries(
             updated without printing messages.
         capture_sources (bool): Retain source text when explicitly enabled.
             Defaults to False.
+        include_accepted (bool): Include direct SSH successes with a known host.
 
     Yields:
-        _FailedEntry: Event with one-based physical line numbers,
+        _AuthEntry: Event with one-based physical line numbers,
             an optional replacement identifier and source references.
             Correlated entries preserve both original source lines.
     """
@@ -377,7 +379,7 @@ def _iter_failed_entries(
         replaced = None
         sources = (
             (SourceLine(line_number, line.rstrip("\r\n")),)
-            if capture_sources and event.kind == "failed"
+            if capture_sources and (event.kind == "failed" or include_accepted)
             else ()
         )
         match = EVENT_PATTERN.match(message) if process else None
@@ -427,19 +429,26 @@ def _iter_failed_entries(
                 ):
                     replaced = prior_line
                     sources = prior_sources + sources
-        if event.kind == "failed" and is_failed_login(line):
-            if (
-                diagnostics is not None
-                and event.timestamp is not None
-                and SYSLOG_TIMESTAMP.match(line) is not None
-            ):
-                diagnostics.assumed_year = year
-            yield _FailedEntry(
-                line_number=line_number,
-                event=event,
-                replaced_line_number=replaced,
-                sources=sources,
-            )
+
+        # A success consumes the pending candidate even in failure-only mode.
+        if event.kind == "accepted":
+            if not include_accepted or event.host is None or event.timestamp is None:
+                continue
+        elif not is_failed_login(line):
+            continue
+
+        if (
+            diagnostics is not None
+            and event.timestamp is not None
+            and SYSLOG_TIMESTAMP.match(line) is not None
+        ):
+            diagnostics.assumed_year = year
+        yield _AuthEntry(
+            line_number=line_number,
+            event=event,
+            replaced_line_number=replaced,
+            sources=sources,
+        )
 
 
 def _most_active_window(
@@ -542,7 +551,7 @@ def analyze_log(
     events_by_ip = defaultdict(dict)
     sources_by_ip = defaultdict(dict) if capture_sources else None
     with open(log_path, "r", encoding="utf-8") as file:
-        for entry in _iter_failed_entries(
+        for entry in _iter_auth_entries(
                 file,
                 diagnostics=diagnostics,
                 capture_sources=capture_sources,

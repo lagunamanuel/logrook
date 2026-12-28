@@ -8,7 +8,7 @@ from logrook import parser as log_parser
 def _final_entries(lines, *, capture_sources=True):
     """Apply replacement identifiers without recreating correlation rules."""
     entries = {}
-    for entry in log_parser._iter_failed_entries(
+    for entry in log_parser._iter_auth_entries(
         iter(lines),
         capture_sources=capture_sources,
     ):
@@ -20,6 +20,51 @@ def _final_entries(lines, *, capture_sources=True):
 
 def _sources(entry):
     return [(source.line_number, source.text) for source in entry.sources]
+
+
+@pytest.mark.parametrize("process, method", [
+    ("sshd", "password"), ("sshd-session", "publickey"),
+])
+def test_accepted_entry_preserves_source_and_breaks_pending_pair(process, method):
+    prefix = f"2026-07-20T08:00:00 lab {process}[42]: "
+    accepted = prefix + f"Accepted {method} for admin from ::ffff:192.0.2.42 port 22"
+    lines = [
+        prefix + "Invalid user admin from 192.0.2.42 port 22",
+        "unrelated",
+        accepted + "\r\n",
+        prefix + "Failed password for invalid user admin from 192.0.2.42 port 22",
+    ]
+    first, success, last = log_parser._iter_auth_entries(
+        iter(lines), include_accepted=True, capture_sources=True,
+    )
+    assert [first.event.kind, success.event.kind, last.event.kind] == [
+        "failed", "accepted", "failed",
+    ]
+    assert success.event.host == "lab"
+    assert success.event.ip == "192.0.2.42"
+    assert success.event.method == method
+    assert success.line_number == 3
+    assert _sources(success) == [(3, accepted)]
+    assert success.replaced_line_number is last.replaced_line_number is None
+    assert [entry.line_number for entry in _final_entries(lines)] == [1, 4]
+
+
+def test_accepted_entries_require_direct_ssh_source_and_valid_time():
+    message = "Accepted password for root from 2001:db8::7"
+    lines = [
+        "sshd[2]: " + message,
+        "Jul 20 08:00:00 lab logger[2]: " + message,
+        "Jul 20 08:00:00 lab sshd[2]: nested: " + message,
+        "Feb 30 08:00:00 lab sshd[2]: " + message,
+        "Jul 20 08:00:00 lab sshd[2]: " + message,
+    ]
+    diagnostics = log_parser.AnalysisDiagnostics()
+    entry, = log_parser._iter_auth_entries(
+        lines, include_accepted=True, diagnostics=diagnostics,
+    )
+    assert entry.line_number == 5
+    assert entry.sources == ()
+    assert diagnostics.assumed_year == entry.event.timestamp.year
 
 
 @pytest.mark.parametrize("process", ["sshd", "sshd-session"])
@@ -259,7 +304,7 @@ def test_disabled_capture_keeps_correlation_without_source_objects(
     ]
     options = {} if capture is None else {"capture_sources": capture}
 
-    entries = list(log_parser._iter_failed_entries(
+    entries = list(log_parser._iter_auth_entries(
         iter(lines), **options,
     ))
 
