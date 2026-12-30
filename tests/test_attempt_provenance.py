@@ -24,6 +24,7 @@ def _sources(entry):
 
 @pytest.mark.parametrize("process, method", [
     ("sshd", "password"), ("sshd-session", "publickey"),
+    ("sshd-auth", "password"),
 ])
 def test_accepted_entry_preserves_source_and_breaks_pending_pair(process, method):
     prefix = f"2026-07-20T08:00:00 lab {process}[42]: "
@@ -67,7 +68,7 @@ def test_accepted_entries_require_direct_ssh_source_and_valid_time():
     assert diagnostics.assumed_year == entry.event.timestamp.year
 
 
-@pytest.mark.parametrize("process", ["sshd", "sshd-session"])
+@pytest.mark.parametrize("process", ["sshd", "sshd-session", "sshd-auth"])
 @pytest.mark.parametrize("window, ip", [(None, "192.0.2.42"), (60, "2001:db8::7")])
 def test_invalid_user_pairs_count_once_at_default_threshold(tmp_path, process, window, ip):
     """Three pairs must stay below five; five must retain all ten source lines."""

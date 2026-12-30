@@ -257,8 +257,8 @@ Run `logrook --help` for the current interactive help.
 <details>
 <summary>Counting, correlation and timestamps</summary>
 
-LogRook recognizes both `sshd[PID]` and `sshd-session[PID]` when correlating SSH log entries.
-Other emitters, including `sshd-auth`, may leave entries unpaired or omit
+LogRook recognizes `sshd[PID]`, `sshd-session[PID]` and `sshd-auth[PID]` when correlating SSH log entries.
+Other emitters may leave entries unpaired or omit
 successful logins. Entries without a usable host or timestamp cannot form
 login correlations. Mixing dates with and without offsets in one host/IP
 group suppresses its login matches. An empty list cannot rule out access.

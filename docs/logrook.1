@@ -25,8 +25,9 @@ Analysis runs locally unless a VirusTotal option is given.
 Both whole-file and windowed analysis count failed passwords and invalid
 users. Other failures such as failed public-key authentication are excluded.
 .PP
-LogRook recognizes both
-.B sshd[PID]
+LogRook recognizes
+.BR sshd[PID] ,
+.B sshd\-auth[PID]
 and
 .B sshd\-session[PID]
 when correlating SSH log entries.
