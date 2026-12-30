@@ -54,6 +54,15 @@ def test_demo_window_and_exports(demo, tmp_path, flag, count):
     assert len(rows) == len(result["evidence"]["attempts"]) == count
 
 
+def test_demo_json_records_selected_users_and_correlated_login(demo, tmp_path):
+    demo("-u", "root", "-u", "admin", "-e", "-o", "login.json")
+    report = json.loads((tmp_path / "login.json").read_text(encoding="utf-8"))
+    assert report["analysis"]["user_filter"] == ["admin", "root"]
+    login, = report["results"][0]["correlations"]
+    assert login["evidence"]["success_sources"][0]["line_number"] == 11
+    assert login["same_user_count"] == 5
+
+
 def test_demo_ipv6_filter(demo, capsys):
     demo("--ip", "2001:DB8::7", "-e")
     out = capsys.readouterr().out

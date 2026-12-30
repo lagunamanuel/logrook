@@ -10,6 +10,8 @@ from typing import TYPE_CHECKING, Iterable
 if TYPE_CHECKING:
     from logrook.parser import _AuthEntry
 
+DEFAULT_CORRELATION_WINDOW = 300
+
 
 @dataclass(frozen=True)
 class Correlation:
@@ -17,7 +19,7 @@ class Correlation:
 
     success: _AuthEntry
     failures: tuple[_AuthEntry, ...]
-    window_seconds: int = 300
+    window_seconds: int = DEFAULT_CORRELATION_WINDOW
 
     @property
     def same_user_count(self) -> int:
@@ -27,7 +29,8 @@ class Correlation:
 
 
 def correlate(
-    entries: Iterable[_AuthEntry], *, threshold: int = 5, window_seconds: int = 300,
+    entries: Iterable[_AuthEntry], *, threshold: int = 5,
+    window_seconds: int = DEFAULT_CORRELATION_WINDOW,
 ) -> list[Correlation]:
     """Process filtered parser entries from one file in physical line order.
 

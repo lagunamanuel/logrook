@@ -5,7 +5,8 @@ import stat
 import tempfile
 from contextlib import contextmanager, suppress
 from typing import Optional
-from logrook.parser import IPSummary
+from logrook.correlation import DEFAULT_CORRELATION_WINDOW, Correlation
+from logrook.parser import EvidenceSummary, IPSummary
 
 
 CSV_FIELDS = [
@@ -103,6 +104,47 @@ def result_rows(summary: IPSummary, result: dict) -> list[dict]:
 
     return rows
 
+def _json_sources(sources) -> list[dict]:
+    return [{"line_number": source.line_number, "text": source.text} for source in sources]
+
+
+def _json_correlation(match: Correlation, evidence: Optional[EvidenceSummary]) -> dict:
+    """Keep the success and its own failure sample separate from peak activity."""
+    success = match.success.event
+    same = match.same_user_count
+    detail = None
+    if evidence is not None:
+        failures = match.failures[:evidence.limit]
+        detail = {
+            "log_path": evidence.log_path,
+            "shown_failures": len(failures),
+            "failures": [
+                {
+                    "number": index,
+                    "username": failure.event.username,
+                    "method": failure.event.method,
+                    "timestamp": failure.event.timestamp.isoformat(),
+                    "sources": _json_sources(failure.sources),
+                }
+                for index, failure in enumerate(failures, 1)
+            ],
+            "success_sources": _json_sources(match.success.sources),
+        }
+    return {
+        "success": {
+            "host": success.host,
+            "username": success.username,
+            "method": success.method,
+            "timestamp": success.timestamp.isoformat(),
+        },
+        "window_seconds": match.window_seconds,
+        "total_failures": len(match.failures),
+        "same_user_count": same,
+        "other_user_count": len(match.failures) - same,
+        "evidence": detail,
+    }
+
+
 def json_result(
         summary: IPSummary,
         result: dict,
@@ -147,13 +189,7 @@ def json_result(
                     if event.timestamp is not None
                     else None
                 ),
-                "sources": [
-                    {
-                        "line_number": source.line_number,
-                        "text": source.text,
-                    }
-                    for source in attempt.sources
-                ],
+                "sources": _json_sources(attempt.sources),
             })
 
         evidence_data = {
@@ -183,6 +219,7 @@ def json_result(
             else None
         ),
         "window": window_data,
+        "correlations": [_json_correlation(match, evidence) for match in summary.correlations],
         "virustotal": {
             "status": status,
             "malicious_engines": (
@@ -198,6 +235,7 @@ def json_report(
         threshold: int,
         window_seconds: Optional[int],
         ip_filter: Optional[set[str]],
+        user_filter: Optional[set[str]] = None,
         assumed_year: Optional[int],
         vt_enabled: bool,
         evidence_limit: Optional[int],
@@ -216,6 +254,8 @@ def json_report(
         "analysis": {
             "threshold": threshold,
             "window_seconds": window_seconds,
+            "correlation_window_seconds": window_seconds or DEFAULT_CORRELATION_WINDOW,
+            "user_filter": sorted(user_filter) if user_filter is not None else None,
             "ip_filter": (
                 sorted(ip_filter)
                 if ip_filter is not None

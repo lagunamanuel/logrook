@@ -47,6 +47,7 @@ def _export_results(
                         threshold=args.threshold,
                         window_seconds=args.window,
                         ip_filter=args.ip,
+                        user_filter=args.user,
                         assumed_year=assumed_year,
                         vt_enabled=vt_enabled,
                         evidence_limit=evidence_limit,

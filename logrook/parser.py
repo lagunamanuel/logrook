@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 from typing import Optional
 from dataclasses import dataclass
 
-from logrook.correlation import Correlation, correlate
+from logrook.correlation import DEFAULT_CORRELATION_WINDOW, Correlation, correlate
 
 # Markers that identify a failed SSH authentication attempt in auth logs
 FAILED_LOGIN_MARKERS = ("Failed password for ", "Invalid user ")
@@ -668,7 +668,7 @@ def analyze_log(
         if ip in ips_with_success:
             matches = correlate(
                 auth_by_ip[ip], threshold=threshold,
-                window_seconds=window_seconds if window_seconds is not None else 300,
+                window_seconds=window_seconds or DEFAULT_CORRELATION_WINDOW,
             )
             correlations = tuple(
                 match for match in matches

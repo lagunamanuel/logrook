@@ -21,6 +21,7 @@ def test_json_summary_distinguishes_unavailable_from_zero(enabled, queried, engi
     assert item == {
         "ip": ip, "total_attempts": 2, "users": {"root": 2},
         "first_seen": None, "last_seen": None, "window": None, "evidence": None,
+        "correlations": [],
         "virustotal": {
             "status": status,
             "malicious_engines": engines if status == "success" else None,
@@ -84,7 +85,7 @@ def test_json_report_metadata(limit, mode):
         "analysis": {
             "threshold": 5, "window_seconds": 60, "ip_filter": ["2001:db8::1", "8.8.8.8"],
             "assumed_year": 2026, "virustotal_enabled": True, "evidence_mode": mode,
-            "interrupted": True,
+            "interrupted": True, "user_filter": None, "correlation_window_seconds": 60,
         },
         "results": [{"ip": "8.8.8.8"}, {"ip": "2001:db8::1"}],
     }
@@ -98,5 +99,49 @@ def test_json_report_without_optional_settings():
     assert report["results"] == []
     assert report["analysis"]["ip_filter"] is None
     assert report["analysis"]["window_seconds"] is None
+    assert report["analysis"]["correlation_window_seconds"] == 300
     assert report["analysis"]["assumed_year"] is None
     assert report["analysis"]["interrupted"] is False
+
+
+@pytest.mark.parametrize("limit, shown", [(0, 0), (1, 1), (None, 2)])
+def test_json_login_evidence_is_independent_of_peak_window(tmp_path, limit, shown):
+    path = tmp_path / "auth.log"
+    messages = [
+        ("00:00", "Failed password for root"),
+        ("00:01", "Failed password for root"),
+        ("00:02", "Failed password for root"),
+        ("15:00", "Invalid user álix"),
+        ("15:01", "Failed password for invalid user álix"),
+        ("15:02", "Failed password for root"),
+        ("15:03", "Accepted publickey for root"),
+    ]
+    lines = [
+        f"2026-07-20T08:{time}+02:00 lab sshd[7]: {msg} from 192.0.2.42 port 22"
+        for time, msg in messages
+    ]
+    path.write_text("\n".join(lines), encoding="utf-8")
+    summary, = analyze_log(path, threshold=2, window_seconds=60, evidence_limit=limit)
+    path.unlink()
+    item = reporter.json_result(summary, {"ip": summary.ip, "malicious_engines": "N/A"},
+                                vt_enabled=False, query_vt=False)
+    assert item["window"]["attempts"] == 3
+    match, = item["correlations"]
+    assert match["success"] == {
+        "host": "lab", "username": "root", "method": "publickey",
+        "timestamp": "2026-07-20T08:15:03+02:00",
+    }
+    assert match["total_failures"] == 2
+    assert match["same_user_count"] == match["other_user_count"] == 1
+    assert match["window_seconds"] == 60
+    evidence = match["evidence"]
+    if not shown:
+        assert evidence is None
+        assert "sshd[7]" not in json.dumps(item)
+        return
+    assert evidence["shown_failures"] == len(evidence["failures"]) == shown
+    assert evidence["success_sources"] == [{"line_number": 7, "text": lines[6]}]
+    assert evidence["failures"][0]["sources"] == [
+        {"line_number": n, "text": lines[n - 1]} for n in (4, 5)
+    ]
+    assert evidence["failures"][-1]["username"] == ("álix" if shown == 1 else "root")
