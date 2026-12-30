@@ -8,7 +8,7 @@ logrook --demo
 logrook --demo -w 60 -e
 ```
 
-The first command shows **two IPs** and one successful login after five failures.
+The first command shows [two IPs and one successful login after five failures](screenshots/overview.png).
 Only `192.0.2.42` qualifies in the second scan: its seven failures span
 exactly 60 seconds. The five IPv6 failures span nearly three minutes.
 [Follow the walkthrough](../examples/README.md) to trace a correlated attempt and export the evidence.
@@ -75,7 +75,7 @@ The default threshold is **5 counted failed attempts per IP across the whole fil
 ## Display modes
 
 The screenshots illustrate the display modes using documentation IPs.
-These addresses skip external lookups. Older captures omit the new login section.
+These addresses skip external lookups.
 Read the [privacy and API restrictions](#quick-start) before enabling lookups.
 
 | Mode | Command | What appears |

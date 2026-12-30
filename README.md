@@ -24,16 +24,9 @@ logrook --demo -u root
 The demo runs **offline** without an SSH server, system permissions or an API key.
 On the host `lab`, five failed attempts for `root` precede a successful login:
 
-```text
-| [SSH] Successful login after failures                                |
-| Accepted at      2026-07-20 08:00:36                                 |
-| Host             lab                                                 |
-| Account          root                                                |
-| Method           password                                            |
-| Prior failures   5 within 300 s                                      |
-| By account       5 same account, 0 other                             |
-| Does not prove compromise. Verify the login was expected.            |
-```
+<p align="center">
+  <a href="docs/screenshots/login.png"><img src="docs/screenshots/login.png" width="650" alt="Five failed root logins from 192.0.2.42 within 300 seconds before a successful password login at 08:00:36"></a>
+</p>
 
 Add `-e` to see the five failures and the accepted login on line 11.
 Check with the account owner before drawing conclusions. A shared IP can
@@ -96,8 +89,8 @@ attempt. Both lines are preserved, and the count increases by one.
   <a href="docs/screenshots/evidence.png"><img src="docs/screenshots/evidence.png" width="560" alt="Local evidence excerpt showing five of seven attempts for the IPv4 address in a 60-second window"></a>
 </p>
 
-*Local evidence from `examples/auth.log`, captured before the login
-section was added. Run `logrook --demo -w 60 -e` to compare both scopes.*
+*Local evidence from `examples/auth.log`. Run `logrook --demo -w 60 -e`
+to compare the busiest window with the failures preceding the login.*
 
 ## Results and export
 

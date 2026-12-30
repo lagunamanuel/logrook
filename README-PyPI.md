@@ -1,4 +1,4 @@
-![LogRook](https://raw.githubusercontent.com/lagunamanuel/logrook/v1.6.6/docs/screenshots/banner.png)
+![LogRook](https://raw.githubusercontent.com/lagunamanuel/logrook/v1.7.0/docs/screenshots/banner.png)
 
 **Investigate failed SSH logins from the terminal.** LogRook groups attempts
 by IPv4 or IPv6 address, shows which accounts were targeted and lets you
@@ -60,7 +60,7 @@ logrook -l auth.log -t 5 -w 60 -e -o attempts.csv -o report.json
 **Reading the evidence:** run `logrook --demo -w 60 -e` to inspect five
 of seven attempts in the selected window, with source line numbers.
 
-![LogRook terminal showing five of seven attempts in a 60-second window](https://raw.githubusercontent.com/lagunamanuel/logrook/v1.6.6/docs/screenshots/evidence.png)
+![LogRook terminal showing five of seven attempts in a 60-second window](https://raw.githubusercontent.com/lagunamanuel/logrook/v1.7.0/docs/screenshots/evidence.png)
 
 Use `--ip` repeatedly to select specific addresses. Use `--evidence-all`
 to include every counted attempt in the selected scope. Matching
