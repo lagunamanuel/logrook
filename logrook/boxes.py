@@ -5,6 +5,7 @@ Pure formatting of authentication context and fixed-width box fields.
 import textwrap
 from typing import Optional
 
+from logrook.evidence import login_failures
 from logrook.parser import IPSummary
 from logrook.terminal import colorize, safe_text as _safe_text
 
@@ -290,7 +291,7 @@ def render_ip_context(
 
         if summary.evidence is not None:
             # The peak window may be unrelated to this particular login.
-            failures = match.failures[:summary.evidence.limit]
+            failures = login_failures(match, summary.evidence)
             label = "[LOGIN EVIDENCE]"
             add_line(label)
             lines[-1] = lines[-1].replace(

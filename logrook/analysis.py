@@ -6,8 +6,9 @@ from itertools import chain
 from typing import Optional
 
 from logrook.correlation import DEFAULT_CORRELATION_WINDOW, Correlation, correlate
+from logrook.evidence import select_evidence
 from logrook.parser import (
-    AnalysisDiagnostics, AttemptEvidence, EvidenceSummary, IPSummary, LogEvent,
+    AnalysisDiagnostics, IPSummary, LogEvent,
     WindowSummary, _iter_auth_entries,
 )
 
@@ -204,37 +205,7 @@ def analyze_log(
             first_seen = min(timestamps)
             last_seen = max(timestamps)
 
-        evidence = None
-        if capture_sources:
-            attempts = []
-            scope_total = 0
-
-            for entry in entries.values():
-                event = entry.event
-                if window is not None and (
-                    event.timestamp is None
-                    or not window.start <= event.timestamp <= window.end
-                ):
-                    continue
-
-                scope_total += 1
-                if (
-                    evidence_limit is None
-                    or len(attempts) < evidence_limit
-                ):
-                    attempts.append(
-                        AttemptEvidence(
-                            event=event,
-                            sources=entry.sources,
-                        )
-                    )
-
-            evidence = EvidenceSummary(
-                log_path=str(log_path),
-                total_attempts=scope_total,
-                attempts=tuple(attempts),
-                limit=evidence_limit,
-            )
+        evidence = select_evidence(entries.values(), log_path, window, evidence_limit)
 
         correlations = _login_matches(
             entries, successes_by_ip.get(ip), threshold, window_seconds,

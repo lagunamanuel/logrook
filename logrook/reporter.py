@@ -6,6 +6,7 @@ import tempfile
 from contextlib import contextmanager, suppress
 from typing import Optional
 from logrook.correlation import DEFAULT_CORRELATION_WINDOW, Correlation
+from logrook.evidence import login_failures
 from logrook.parser import EvidenceSummary, IPSummary
 
 
@@ -127,7 +128,7 @@ def _json_correlation(match: Correlation, evidence: Optional[EvidenceSummary]) -
     same = match.same_user_count
     detail = None
     if evidence is not None:
-        failures = match.failures[:evidence.limit]
+        failures = login_failures(match, evidence)
         detail = {
             "log_path": evidence.log_path,
             "shown_failures": len(failures),
