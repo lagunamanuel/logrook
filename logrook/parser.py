@@ -6,6 +6,8 @@ from datetime import datetime, timedelta
 from typing import Optional
 from dataclasses import dataclass
 
+from logrook.correlation import Correlation, correlate
+
 # Markers that identify a failed SSH authentication attempt in auth logs
 FAILED_LOGIN_MARKERS = ("Failed password for ", "Invalid user ")
 
@@ -91,6 +93,7 @@ class IPSummary:
     timestamps_mixed: bool = False
     window: Optional[WindowSummary] = None
     evidence: Optional[EvidenceSummary] = None
+    correlations: tuple[Correlation, ...] = ()
 
 @dataclass
 class AnalysisDiagnostics:
@@ -342,6 +345,7 @@ def _iter_auth_entries(
     diagnostics: Optional[AnalysisDiagnostics] = None,
     capture_sources: bool = False,
     include_accepted: bool = False,
+    diagnose_accepted: bool = True,
 ):
     """
     Yield failure candidates and optionally dated SSH successes in file order.
@@ -353,6 +357,7 @@ def _iter_auth_entries(
         capture_sources (bool): Retain source text when explicitly enabled.
             Defaults to False.
         include_accepted (bool): Include direct SSH successes with a known host.
+        diagnose_accepted (bool): Include successes in assumed-year diagnostics.
 
     Yields:
         _AuthEntry: Event with one-based physical line numbers,
@@ -439,6 +444,7 @@ def _iter_auth_entries(
 
         if (
             diagnostics is not None
+            and (diagnose_accepted or event.kind == "failed")
             and event.timestamp is not None
             and SYSLOG_TIMESTAMP.match(line) is not None
         ):
@@ -508,6 +514,8 @@ def analyze_log(
     Events without timestamps contribute to global counts only.
     Window mode selects the densest interval, preferring the earliest
     on ties, without changing the detection threshold.
+    Each success has its own preceding window (300 seconds by default).
+    Successes outside the user filter still reset their host/IP sequence.
 
     Args:
         log_path (str): Path to the UTF-8 log file.
@@ -549,20 +557,30 @@ def analyze_log(
         diagnostics.assumed_year = None
 
     events_by_ip = defaultdict(dict)
+    auth_by_ip = defaultdict(list)
+    ips_with_success = set()
     sources_by_ip = defaultdict(dict) if capture_sources else None
     with open(log_path, "r", encoding="utf-8") as file:
         for entry in _iter_auth_entries(
                 file,
                 diagnostics=diagnostics,
                 capture_sources=capture_sources,
+                include_accepted=True,
+                diagnose_accepted=False,
         ):
             line_number = entry.line_number
             event = entry.event
             replaced = entry.replaced_line_number
             if ip_filter is not None and event.ip not in ip_filter:
                 continue
+            # Keep all sequence boundaries without counting successes as failures.
+            if event.kind == "accepted":
+                auth_by_ip[event.ip].append(entry)
+                ips_with_success.add(event.ip)
+                continue
             if user_filter is not None and event.username not in user_filter:
                 continue
+            auth_by_ip[event.ip].append(entry)
             events = events_by_ip[event.ip]
             sources = (
                 sources_by_ip[event.ip]
@@ -643,6 +661,17 @@ def analyze_log(
                 attempts=tuple(attempts),
             )
 
+        correlations = ()
+        if ip in ips_with_success:
+            matches = correlate(
+                auth_by_ip[ip], threshold=threshold,
+                window_seconds=window_seconds if window_seconds is not None else 300,
+            )
+            correlations = tuple(
+                match for match in matches
+                if user_filter is None or match.success.event.username in user_filter
+            )
+
         summaries.append(
             IPSummary(
                 ip=ip,
@@ -653,6 +682,7 @@ def analyze_log(
                 timestamps_mixed=mixed,
                 window=window,
                 evidence=evidence,
+                correlations=correlations,
             )
         )
 

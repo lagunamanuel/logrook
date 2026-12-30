@@ -2,7 +2,7 @@ import pytest
 
 from logrook import correlation
 from logrook.cli import demo_log_path
-from logrook.parser import _iter_auth_entries
+from logrook.parser import _iter_auth_entries, analyze_log
 
 
 def record(time, user="root", *, success=False, host="lab", ip="192.0.2.42"):
@@ -13,6 +13,60 @@ def record(time, user="root", *, success=False, host="lab", ip="192.0.2.42"):
 def analyze(lines, **options):
     entries = _iter_auth_entries(lines, include_accepted=True, capture_sources=True)
     return correlation.correlate(entries, **options)
+
+
+def test_hidden_success_resets_without_appearing_in_filtered_results(tmp_path):
+    path = tmp_path / "auth.log"
+    path.write_text("\n".join([
+        record("08:00:00"),
+        record("08:01:00", "deploy", success=True),
+        record("08:02:00"),
+        record("08:02:30", "deploy"),
+        record("08:03:00", success=True),
+    ]), encoding="utf-8")
+    filtered, = analyze_log(path, threshold=2, user_filter={"root"})
+    assert filtered.users == {"root": 2}
+    assert filtered.correlations == ()
+    unfiltered, = analyze_log(path, threshold=2)
+    match, = unfiltered.correlations
+    assert [entry.line_number for entry in match.failures] == [3, 4]
+    assert match.same_user_count == 1
+
+
+def test_user_filter_hides_cross_account_match_even_above_threshold(tmp_path):
+    path = tmp_path / "auth.log"
+    path.write_text("\n".join([
+        record("08:00:00"), record("08:01:00"),
+        record("08:02:00", "deploy", success=True),
+    ]), encoding="utf-8")
+    summary, = analyze_log(path, threshold=2, user_filter={"root"})
+    assert summary.correlations == ()
+    both, = analyze_log(path, threshold=2, user_filter={"root", "deploy"})
+    match, = both.correlations
+    assert match.same_user_count == 0
+    assert match.success.sources == ()
+    assert both.total_attempts == 2
+
+
+@pytest.mark.parametrize("window, expected", [(None, [4, 5]), (299, []), (300, [4, 5])])
+def test_success_window_independent_of_peak_and_evidence_sample(tmp_path, window, expected):
+    path = tmp_path / "auth.log"
+    path.write_text("\n".join([
+        record("08:00:00"), record("08:01:00"), record("08:02:00"),
+        record("08:15:00"), record("08:16:00"), record("08:20:00", success=True),
+    ]), encoding="utf-8")
+    summary, = analyze_log(path, threshold=2, window_seconds=window, evidence_limit=1)
+    assert summary.evidence.attempts[0].sources[0].line_number == 1
+    assert [f.line_number for m in summary.correlations for f in m.failures] == expected
+
+
+def test_demo_analysis_limits_correlations_to_selected_ip():
+    summary, = analyze_log(demo_log_path(), ip_filter={"192.0.2.42"})
+    match, = summary.correlations
+    assert match.success.line_number == 11
+    assert len(match.failures) == 5
+    assert summary.total_attempts == 7
+    assert summary.evidence is None
 
 
 def test_demo_preserves_five_normalized_attempts_and_success():
