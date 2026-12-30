@@ -4,7 +4,8 @@ import sys
 from logrook.api import check_ip_virustotal, summarize_vt_data
 from logrook.cli import build_parser, validate_args
 from logrook.display import ConsoleDisplay, report_vt_result
-from logrook.parser import AnalysisDiagnostics, analyze_log, is_public_ip
+from logrook.analysis import analyze_log
+from logrook.parser import AnalysisDiagnostics, is_public_ip
 from logrook.reporter import json_report, json_result, result_rows
 from logrook.terminal import safe_text
 
@@ -47,6 +48,7 @@ def _export_results(
                         threshold=args.threshold,
                         window_seconds=args.window,
                         ip_filter=args.ip,
+                        user_filter=args.user,
                         assumed_year=assumed_year,
                         vt_enabled=vt_enabled,
                         evidence_limit=evidence_limit,
@@ -123,6 +125,7 @@ def main() -> None:
             window_seconds=args.window,
             diagnostics=diagnostics,
             ip_filter=args.ip,
+            user_filter=args.user,
             evidence_limit=evidence_limit,
         )
     except (OSError, UnicodeDecodeError) as exc:

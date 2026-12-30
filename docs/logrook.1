@@ -1,4 +1,4 @@
-.TH LOGROOK 1 "2026-12-27" "LogRook" "User Commands"
+.TH LOGROOK 1 "2026-12-30" "LogRook" "User Commands"
 .SH NAME
 logrook \- analyze failed SSH authentication attempts in a local log
 .SH SYNOPSIS
@@ -9,6 +9,7 @@ logrook \- analyze failed SSH authentication attempts in a local log
 .RB [ \-t " N" ]
 .RB [ \-w " SECONDS" ]
 .RB [ \-\-ip " IP" ]...
+.RB [ \-u " USER" ]...
 .RB [ \-\-vt " | " \-\-vt\-premium ]
 .RB [ \-\-local\-first ]
 .RB [ \-e " | " \-\-evidence\-all ]
@@ -24,17 +25,23 @@ Analysis runs locally unless a VirusTotal option is given.
 Both whole-file and windowed analysis count failed passwords and invalid
 users. Other failures such as failed public-key authentication are excluded.
 .PP
-LogRook recognizes both
-.B sshd[PID]
+LogRook recognizes
+.BR sshd[PID] ,
+.B sshd\-auth[PID]
 and
 .B sshd\-session[PID]
 when correlating SSH log entries.
 Matching \(lqInvalid user\(rq and \(lqFailed password\(rq records count as
 one attempt at the time of the password failure.
 When evidence is requested, both original lines are retained.
+.PP
+For each accepted SSH login, check the preceding 300 seconds or the
+specified window for enough failures on the same host and IP address.
+Every success resets the sequence, including accounts hidden by a filter.
+A match does not establish compromise.
 .SH OPTIONS
 .TP
-.BR \-l " FILE, " \-\-log " FILE"
+.BR \-f " FILE, " \-l " FILE, " \-\-log " FILE"
 Read the specified log file.
 Standard input and compressed logs are unsupported.
 .TP
@@ -58,19 +65,24 @@ The busiest interval is shown alongside the whole-file totals;
 ties favor the earliest interval.
 Attempts without timestamps count only toward whole-file totals.
 .TP
-.BR \-\-ip " IP"
+.BR \-i " IP, " \-\-ip " IP"
 Limit results to this IPv4 or IPv6 address.
 Repeat to select more addresses.
 IPv4-mapped IPv6 addresses are grouped with their IPv4 equivalents.
 The threshold and window still apply.
 .TP
+.BR \-u " USER, " \-\-user " USER"
+Select exact usernames before counting failures and when reporting logins.
+Repeat for additional accounts. IP filters also apply.
+.TP
 .BR \-e ", " \-\-evidence
 Show up to five counted attempts per address in file order,
 including line numbers and source text.
 With a window, select attempts from the busiest interval only.
+Separately show up to five preceding failures and the success for each match.
 .TP
 .B \-\-evidence\-all
-Include every counted attempt in the same scope.
+Include every counted attempt in the same scope and all failures for each match.
 Takes precedence over
 .BR \-e .
 .TP
@@ -81,6 +93,8 @@ Export completed results to JSON if the filename ends in
 Repeat with distinct paths to write multiple reports in one scan.
 Every report includes any requested evidence.
 CSV contains one row per address, or one row per attempt with evidence.
+When matches exist, the final correlations column contains a JSON array
+on the first row for each matching address.
 Each report is replaced atomically in its own directory.
 Use a trusted, writable directory.
 New and replaced reports have mode 0600 on POSIX systems.
@@ -100,6 +114,9 @@ Requires sufficient API quota and cannot be combined with
 .B \-\-local\-first
 Display all local results before starting VirusTotal lookups.
 This option alone does not enable lookups.
+.TP
+.BR \-V ", " \-\-version
+Show the installed version and exit.
 .TP
 .BR \-h ", " \-\-help
 Show help and exit.

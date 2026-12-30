@@ -1,10 +1,11 @@
 import re
 
-from collections import Counter, defaultdict
 import ipaddress
 from datetime import datetime, timedelta
 from typing import Optional
 from dataclasses import dataclass
+
+from logrook.correlation import Correlation
 
 # Markers that identify a failed SSH authentication attempt in auth logs
 FAILED_LOGIN_MARKERS = ("Failed password for ", "Invalid user ")
@@ -25,7 +26,7 @@ ISO_TIMESTAMP = re.compile(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|
 #   "Invalid user admin from 192.0.2.42"
 # Capture the complete source token; parse_event validates and normalizes it.
 EVENT_PATTERN = re.compile(
-    r'(?:(?P<kind>Failed|Accepted) \S+ for (?:invalid user )?|Invalid user )'
+    r'(?:(?P<kind>Failed|Accepted) (?P<method>\S+) for (?:invalid user )?|Invalid user )'
     r'(?P<username>\S+) from (?P<ip>\S+)'
 )
 
@@ -37,6 +38,9 @@ class LogEvent:
     kind: str  # "failed" or "accepted"
     username: str
     timestamp: Optional[datetime]
+    host: Optional[str] = None
+    method: Optional[str] = None
+
 
 @dataclass(frozen=True)
 class SourceLine:
@@ -58,15 +62,17 @@ class EvidenceSummary:
     log_path: str
     total_attempts: int
     attempts: tuple[AttemptEvidence, ...]
+    limit: Optional[int] = None
 
 
 @dataclass(frozen=True)
-class _FailedEntry:
-    """Counted-event candidate with optional source references."""
+class _AuthEntry:
+    """Authentication event with optional source references."""
     line_number: int
     event: LogEvent
     replaced_line_number: Optional[int] = None
     sources: tuple[SourceLine, ...] = ()
+    assumed_year: Optional[int] = None
 
 @dataclass(frozen=True)
 class WindowSummary:
@@ -88,6 +94,7 @@ class IPSummary:
     timestamps_mixed: bool = False
     window: Optional[WindowSummary] = None
     evidence: Optional[EvidenceSummary] = None
+    correlations: tuple[Correlation, ...] = ()
 
 @dataclass
 class AnalysisDiagnostics:
@@ -96,7 +103,7 @@ class AnalysisDiagnostics:
 
     Attributes:
         assumed_year (Optional[int]): Year used for valid, yearless
-            timestamps in failed authentication events, or None.
+            timestamps in failures or correlated logins, or None.
     """
     assumed_year: Optional[int] = None
 
@@ -221,6 +228,10 @@ def parse_event(line: str, year: Optional[int] = None) -> Optional[LogEvent]:
         Optional[LogEvent]: The parsed event, or None if the line is not
         an authentication event.
     """
+    return _parse_event(line, year, lambda value: value)
+
+
+def _parse_event(line, year, share):
     match = EVENT_PATTERN.search(line)
     if not match:
         return None
@@ -230,12 +241,19 @@ def parse_event(line: str, year: Optional[int] = None) -> Optional[LogEvent]:
     except ValueError:
         return None
 
+    stamp = ISO_TIMESTAMP.match(line) or SYSLOG_TIMESTAMP.match(line)
+    process = _SSH_PROCESS.match(line, stamp.end()) if stamp else None
+    # Attribute only messages starting directly after the SSH process prefix.
+    host = process.group(1) if process and process.end() == match.start() else None
+
     kind = "accepted" if match.group("kind") == "Accepted" else "failed"
     return LogEvent(
-        ip=ip,
+        ip=share(ip),
         kind=kind,
-        username=match.group("username"),
+        username=share(match.group("username")),
         timestamp=parse_timestamp(line, year),
+        host=share(host),
+        method=share(match.group("method")),
     )
 
 
@@ -315,7 +333,8 @@ def has_burst(
 
 
 # Match the SSH process after a supported timestamp.
-_SSH_PROCESS = re.compile(r"\s+(\S+) sshd(?:-session)?\[(\d+)\]:\s+")
+# A syslog NILVALUE cannot identify a host for pairing or login correlation.
+_SSH_PROCESS = re.compile(r"\s+(?!-\s)(\S+) sshd(?:-session|-auth)?\[(\d+)\]:\s+")
 _SOURCE_PORT = re.compile(r"\s+port (\S+)")
 _CONNECTION_END = (
     "Connection closed",
@@ -326,14 +345,16 @@ _CONNECTION_END = (
 _INVALID_USER_MATCH_SECONDS = 5
 
 
-def _iter_failed_entries(
+def _iter_auth_entries(
     lines,
     *,
     diagnostics: Optional[AnalysisDiagnostics] = None,
     capture_sources: bool = False,
+    include_accepted: bool = False,
+    diagnose_accepted: bool = True,
 ):
     """
-    Yields failed-event candidates with optional source references.
+    Yield failure candidates and optionally dated SSH successes in file order.
 
     Args:
         lines: Iterable of log lines.
@@ -341,14 +362,26 @@ def _iter_failed_entries(
             updated without printing messages.
         capture_sources (bool): Retain source text when explicitly enabled.
             Defaults to False.
+        include_accepted (bool): Include direct SSH successes with a known host.
+        diagnose_accepted (bool): Include successes in assumed-year diagnostics.
 
     Yields:
-        _FailedEntry: Event with one-based physical line numbers,
+        _AuthEntry: Event with one-based physical line numbers,
             an optional replacement identifier and source references.
             Correlated entries preserve both original source lines.
     """
     pending = {}
     year = datetime.now().year
+    # Share common tokens for this scan only. Bound the pool for logs with
+    # many distinct users and avoid retaining oversized untrusted values.
+    tokens = {}
+
+    def share(value):
+        if value is None or len(value) > 256:
+            return value
+        if len(tokens) < 4096:
+            return tokens.setdefault(value, value)
+        return tokens.get(value, value)
 
     for line_number, line in enumerate(lines, start=1):
         stamp = ISO_TIMESTAMP.match(line) or SYSLOG_TIMESTAMP.match(line)
@@ -360,14 +393,14 @@ def _iter_failed_entries(
             pending.pop(key, None)
             continue
 
-        event = parse_event(line, year)
+        event = _parse_event(line, year, share)
         if event is None:
             continue
 
         replaced = None
         sources = (
             (SourceLine(line_number, line.rstrip("\r\n")),)
-            if capture_sources and event.kind == "failed"
+            if capture_sources and (event.kind == "failed" or include_accepted)
             else ()
         )
         match = EVENT_PATTERN.match(message) if process else None
@@ -417,59 +450,26 @@ def _iter_failed_entries(
                 ):
                     replaced = prior_line
                     sources = prior_sources + sources
-        if event.kind == "failed" and is_failed_login(line):
-            if (
-                diagnostics is not None
-                and event.timestamp is not None
-                and SYSLOG_TIMESTAMP.match(line) is not None
-            ):
+
+        # A success consumes the pending candidate even in failure-only mode.
+        if event.kind == "accepted":
+            if not include_accepted or event.host is None or event.timestamp is None:
+                continue
+        elif not is_failed_login(line):
+            continue
+
+        assumed_year = None
+        if event.timestamp is not None and stamp and stamp.re is SYSLOG_TIMESTAMP:
+            assumed_year = year
+            if diagnostics is not None and (diagnose_accepted or event.kind == "failed"):
                 diagnostics.assumed_year = year
-            yield _FailedEntry(
-                line_number=line_number,
-                event=event,
-                replaced_line_number=replaced,
-                sources=sources,
-            )
-
-
-def _most_active_window(
-        events: list[LogEvent],
-        window_seconds: int,
-) -> Optional[WindowSummary]:
-    """Select the densest window, preferring the earliest on ties.
-
-    The caller validates duration and timestamp compatibility.
-    """
-    ordered = sorted(
-        (event for event in events if event.timestamp is not None),
-        key=lambda event: event.timestamp,
-    )
-    if not ordered:
-        return None
-
-    duration = timedelta(seconds=window_seconds)
-    left = 0
-    best_left = 0
-    best_right = 0
-    best_count = 0
-
-    for right, event in enumerate(ordered):
-        while event.timestamp - ordered[left].timestamp > duration:
-            left += 1
-
-        count = right - left + 1
-        if count > best_count:
-            best_left = left
-            best_right = right
-            best_count = count
-
-    selected = ordered[best_left:best_right + 1]
-    return WindowSummary(
-        start=selected[0].timestamp,
-        end=selected[-1].timestamp,
-        attempts=best_count,
-        users=dict(Counter(event.username for event in selected)),
-    )
+        yield _AuthEntry(
+            line_number=line_number,
+            event=event,
+            replaced_line_number=replaced,
+            sources=sources,
+            assumed_year=assumed_year,
+        )
 
 
 def analyze_log(
@@ -479,159 +479,16 @@ def analyze_log(
         window_seconds: Optional[int] = None,
         diagnostics: Optional[AnalysisDiagnostics] = None,
         ip_filter: Optional[set[str]] = None,
+        user_filter: Optional[set[str]] = None,
         evidence_limit: Optional[int] = 0,
 ) -> list[IPSummary]:
-    """
-    Return global context for IPs meeting the detection threshold.
+    """Compatibility entry point for callers importing analyze_log from parser."""
+    from logrook.analysis import analyze_log as analyze
 
-    Correlated entries count once, using the password-failure event.
-    Events without timestamps contribute to global counts only.
-    Window mode selects the densest interval, preferring the earliest
-    on ties, without changing the detection threshold.
-
-    Args:
-        log_path (str): Path to the UTF-8 log file.
-        threshold (int): Minimum failed-attempt count.
-        window_seconds (Optional[int]): Detection-window duration.
-        diagnostics (Optional[AnalysisDiagnostics]): Optional metadata
-            destination, reset for each analysis.
-        ip_filter (Optional[set[str]]): Addresses to include. None includes
-            all addresses; an empty set selects none. Threshold and window
-            conditions still apply.
-        evidence_limit (Optional[int]): Maximum evidence attempts per IP.
-            Zero disables capture, a positive value limits the sample,
-            and None includes all attempts in the selected scope.
-
-    Returns:
-        list[IPSummary]: Context for IPs meeting the detection threshold.
-
-    Raises:
-        ValueError: For invalid parameters or mixed timestamp awareness
-            in window mode.
-        OSError: If the log cannot be opened or read.
-        UnicodeDecodeError: If the log is not valid UTF-8.
-    """
-    if threshold <= 0:
-        raise ValueError("threshold must be positive")
-
-    if window_seconds is not None and window_seconds <= 0:
-        raise ValueError("window_seconds must be positive")
-
-    if evidence_limit is not None and evidence_limit < 0:
-        raise ValueError("evidence_limit must be non-negative or None")
-
-    capture_sources = evidence_limit != 0
-
-    if diagnostics is not None:
-        diagnostics.assumed_year = None
-
-    events_by_ip = defaultdict(dict)
-    sources_by_ip = defaultdict(dict) if capture_sources else None
-    with open(log_path, "r", encoding="utf-8") as file:
-        for entry in _iter_failed_entries(
-                file,
-                diagnostics=diagnostics,
-                capture_sources=capture_sources,
-        ):
-            line_number = entry.line_number
-            event = entry.event
-            replaced = entry.replaced_line_number
-            if ip_filter is not None and event.ip not in ip_filter:
-                continue
-            events = events_by_ip[event.ip]
-            sources = (
-                sources_by_ip[event.ip]
-                if sources_by_ip is not None
-                else None
-            )
-
-            if replaced is not None:
-                del events[replaced]
-                if sources is not None:
-                    del sources[replaced]
-
-            events[line_number] = event
-            if sources is not None:
-                sources[line_number] = entry.sources
-
-    summaries = []
-    for ip, entries in events_by_ip.items():
-        events = list(entries.values())
-        timestamps = [
-            event.timestamp
-            for event in events
-            if event.timestamp is not None
-        ]
-
-        awareness = {
-            timestamp.utcoffset() is not None
-            for timestamp in timestamps
-        }
-        mixed = len(awareness) > 1
-        window = None
-
-        if window_seconds is None:
-            if len(events) < threshold:
-                continue
-        else:
-            if mixed:
-                raise ValueError(
-                    "Cannot mix timezone-aware and naive timestamps"
-                )
-
-            window = _most_active_window(events, window_seconds)
-            if window is None or window.attempts < threshold:
-                continue
-        first_seen = None
-        last_seen = None
-        if timestamps and not mixed:
-            first_seen = min(timestamps)
-            last_seen = max(timestamps)
-
-        evidence = None
-        if capture_sources:
-            attempts = []
-            scope_total = 0
-
-            for line_number, event in entries.items():
-                if window is not None and (
-                    event.timestamp is None
-                    or not window.start <= event.timestamp <= window.end
-                ):
-                    continue
-
-                scope_total += 1
-                if (
-                    evidence_limit is None
-                    or len(attempts) < evidence_limit
-                ):
-                    attempts.append(
-                        AttemptEvidence(
-                            event=event,
-                            sources=sources_by_ip[ip][line_number],
-                        )
-                    )
-
-            evidence = EvidenceSummary(
-                log_path=str(log_path),
-                total_attempts=scope_total,
-                attempts=tuple(attempts),
-            )
-
-        summaries.append(
-            IPSummary(
-                ip=ip,
-                total_attempts=len(events),
-                users=dict(Counter(event.username for event in events)),
-                first_seen=first_seen,
-                last_seen=last_seen,
-                timestamps_mixed=mixed,
-                window=window,
-                evidence=evidence,
-            )
-        )
-
-    return summaries
+    return analyze(
+        log_path, threshold, window_seconds=window_seconds, diagnostics=diagnostics,
+        ip_filter=ip_filter, user_filter=user_filter, evidence_limit=evidence_limit,
+    )
 
 
 def extract_ips_from_log(

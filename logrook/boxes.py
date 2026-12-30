@@ -3,8 +3,11 @@ Pure formatting of authentication context and fixed-width box fields.
 """
 
 import textwrap
+from datetime import datetime
 from typing import Optional
 
+from logrook.correlation import Correlation
+from logrook.evidence import login_failures
 from logrook.parser import IPSummary
 from logrook.terminal import colorize, safe_text as _safe_text
 
@@ -65,6 +68,38 @@ def render_box_field(
     ]
 
 
+class _BoxRows:
+    """Accumulate padded rows, adding color only after measuring visible text."""
+
+    def __init__(self, width: int, use_unicode: bool, use_color: bool):
+        self.width = width
+        self.use_unicode = use_unicode
+        self.use_color = use_color
+        self.inner_width = width - 4
+        self.vertical = "│" if use_unicode else "|"
+        self.lines: list[str] = []
+
+    def line(self, text: str = "", *, color: Optional[str] = None) -> None:
+        row = f"{self.vertical} {text.ljust(self.inner_width)} {self.vertical}"
+        if color and self.use_color:
+            row = row.replace(text, colorize(text, color, enabled=True), 1)
+        self.lines.append(row)
+
+    def wrapped(self, text: str) -> None:
+        for part in textwrap.wrap(text, width=self.inner_width, break_on_hyphens=False):
+            self.line(part)
+
+    def field(self, label: str, value: str, *, highlight: bool = False) -> None:
+        rows = render_box_field(label, value, width=self.width, use_unicode=self.use_unicode)
+        if highlight and self.use_color and rows:
+            rows[0] = rows[0].replace(label, colorize(label, "cyan", enabled=True), 1)
+        self.lines.extend(rows)
+
+
+def _format_date(value: Optional[datetime]) -> str:
+    return value.isoformat(sep=" ") if value is not None else "N/A"
+
+
 def render_evidence_context(
         summary: IPSummary,
         *,
@@ -97,78 +132,82 @@ def render_evidence_context(
     if evidence is None:
         return []
 
-    inner_width = width - 4
-    vertical = "│" if use_unicode else "|"
-    rows = []
-
-    def add_line(text: str = "", *, highlight: bool = False) -> None:
-        row = f"{vertical} {text.ljust(inner_width)} {vertical}"
-        if highlight and use_color:
-            row = row.replace(
-                text, colorize(text, "cyan", enabled=True), 1,
-            )
-        rows.append(row)
-
-    def add_field(
-        label: str, value: str, *, highlight: bool = False,
-    ) -> None:
-        field_rows = render_box_field(
-            label,
-            value,
-            width=width,
-            use_unicode=use_unicode,
-        )
-        if highlight and use_color and field_rows:
-            field_rows[0] = field_rows[0].replace(
-                label, colorize(label, "cyan", enabled=True), 1,
-            )
-        rows.extend(field_rows)
-
-    add_line("[EVIDENCE] LOCAL EVIDENCE", highlight=True)
-    add_field(
+    box = _BoxRows(width, use_unicode, use_color)
+    box.line("[EVIDENCE] LOCAL EVIDENCE", color="cyan")
+    box.field(
         "Scope",
         "Selected window" if summary.window is not None else "Whole file",
     )
-    add_field("Log file", _safe_text(evidence.log_path))
+    box.field("Log file", _safe_text(evidence.log_path))
 
     shown = len(evidence.attempts)
     total = evidence.total_attempts
     attempt_label = "attempt" if total == 1 else "attempts"
-    add_field("Showing", f"{shown} of {total} {attempt_label}")
+    box.field("Showing", f"{shown} of {total} {attempt_label}")
 
     if shown < total:
-        add_field(
+        box.field(
             "More",
             "Use --evidence-all to show all attempts in this scope",
         )
 
     for index, attempt in enumerate(evidence.attempts, start=1):
-        add_line()
+        box.line()
         event = attempt.event
         timestamp = (
             event.timestamp.isoformat(sep=" ")
             if event.timestamp is not None
             else "N/A"
         )
-        add_field(
+        box.field(
             f"Attempt {index}",
             f"{_safe_text(event.username)} - {timestamp}",
             highlight=True,
         )
-        add_field(
+        box.field(
             "Counted as",
             "1 attempt (correlated entries)"
             if len(attempt.sources) > 1
             else "1 attempt",
         )
         for source in attempt.sources:
-            add_field(
+            box.field(
                 f"Line {source.line_number}",
                 _safe_text(source.text),
             )
 
-    return rows
+    return box.lines
 
+
+def _add_login(box: _BoxRows, match: Correlation, summary: IPSummary) -> None:
+    success = match.success.event
+    total = len(match.failures)
+    same = match.same_user_count
+    box.line()
+    heading = "[SSH] Successful login after failures"
+    for part in textwrap.wrap(heading, width=box.inner_width):
+        box.line(part, color="yellow")
+    box.field("Accepted at", _format_date(success.timestamp))
+    box.field("Host", _safe_text(success.host or "N/A"))
+    box.field("Account", _safe_text(success.username))
+    box.field("Method", _safe_text(success.method or "N/A"))
+    box.field("Prior failures", f"{total} within {match.window_seconds} s")
+    box.field("By account", f"{same} same account, {total - same} other")
+    if summary.evidence is None:
+        return
+    failures = login_failures(match, summary.evidence)
+    box.line("[LOGIN EVIDENCE]", color="cyan")
+    noun = "failure" if total == 1 else "failures"
+    box.field("Showing", f"{len(failures)} of {total} {noun} + login")
+    if len(failures) < total:
+        box.field("More", "Use --evidence-all for all preceding failures")
+    for index, failure in enumerate(failures, 1):
+        box.field(f"Failure {index}", _format_date(failure.event.timestamp))
+        for source in failure.sources:
+            box.field(f"Line {source.line_number}", _safe_text(source.text))
+    box.field("Login", _format_date(success.timestamp))
+    for source in match.success.sources:
+        box.field(f"Line {source.line_number}", _safe_text(source.text))
 
 def render_ip_context(
         summary: IPSummary,
@@ -186,7 +225,7 @@ def render_ip_context(
     without truncating them.
 
     Applies optional IP highlighting after calculating the box layout.
-    Includes local evidence when present, before the optional
+    Includes successful logins after failures and local evidence before the optional
     supplied VirusTotal status.
     Does not print output or make API calls.
 
@@ -210,12 +249,11 @@ def render_ip_context(
     if use_unicode:
         top_left, top_right = "┌", "┐"
         bottom_left, bottom_right = "└", "┘"
-        horizontal, vertical = "─", "│"
+        horizontal = "─"
     else:
         top_left = top_right = bottom_left = bottom_right = "+"
-        horizontal, vertical = "-", "|"
+        horizontal = "-"
 
-    inner_width = width - 4
     title = f"{horizontal} [IP] {_safe_text(summary.ip)} "
     title_fits = len(title) <= width - 2
     top = (
@@ -223,55 +261,36 @@ def render_ip_context(
         if title_fits
         else horizontal * (width - 2)
     )
-    lines = [f"{top_left}{top}{top_right}"]
-
-    def add_line(text: str = "") -> None:
-        lines.append(f"{vertical} {text.ljust(inner_width)} {vertical}")
-
-    def add_wrapped(text: str, *, subsequent_indent: str = "") -> None:
-        for part in textwrap.wrap(
-                text,
-                width=inner_width,
-                subsequent_indent=subsequent_indent,
-                break_long_words=True,
-                break_on_hyphens=False,
-        ):
-            add_line(part)
-
-    def add_field(label: str, value: str) -> None:
-        lines.extend(
-            render_box_field(
-                label,
-                value,
-                width=width,
-                use_unicode=use_unicode,
-            )
-        )
-
-    def format_date(value) -> str:
-        return value.isoformat(sep=" ") if value is not None else "N/A"
-
-    add_line()
+    box = _BoxRows(width, use_unicode, use_color)
+    lines = box.lines
+    lines.append(f"{top_left}{top}{top_right}")
+    box.line()
     if not title_fits:
-        add_wrapped(f"[IP] {_safe_text(summary.ip)}")
-        add_line()
+        box.wrapped(f"[IP] {_safe_text(summary.ip)}")
+        box.line()
 
-    add_field("Global attempts", str(summary.total_attempts))
-    add_field("Users", _format_users(summary.users))
-    add_field("First seen", format_date(summary.first_seen))
-    add_field("Last seen", format_date(summary.last_seen))
+    box.field("Global attempts", str(summary.total_attempts))
+    box.field("Users", _format_users(summary.users))
+    box.field("First seen", _format_date(summary.first_seen))
+    box.field("Last seen", _format_date(summary.last_seen))
 
     if summary.window is not None:
         window = summary.window
-        add_line()
-        add_line("Window context")
-        add_field("Window attempts", str(window.attempts))
-        add_field("Window users", _format_users(window.users))
-        add_field("Window start", format_date(window.start))
-        add_field("Window end", format_date(window.end))
+        box.line()
+        box.line("Window context")
+        box.field("Window attempts", str(window.attempts))
+        box.field("Window users", _format_users(window.users))
+        box.field("Window start", _format_date(window.start))
+        box.field("Window end", _format_date(window.end))
+
+    for match in summary.correlations:
+        _add_login(box, match, summary)
+
+    if summary.correlations:
+        box.wrapped("Does not prove compromise. Verify the login was expected.")
 
     if summary.evidence is not None:
-        add_line()
+        box.line()
         lines.extend(
             render_evidence_context(
                 summary,
@@ -281,10 +300,10 @@ def render_ip_context(
             )
         )
     if vt_status is not None:
-        add_line()
-        add_field("VirusTotal", _safe_text(vt_status))
+        box.line()
+        box.field("VirusTotal", _safe_text(vt_status))
 
-    add_line()
+    box.line()
     lines.append(
         f"{bottom_left}{horizontal * (width - 2)}{bottom_right}"
     )

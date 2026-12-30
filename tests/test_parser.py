@@ -175,6 +175,8 @@ def test_parse_event_failed_password():
         kind="failed",
         username="root",
         timestamp=datetime(2026, 7, 20, 8, 12, 1),
+        host="srv",
+        method="password",
     )
 
 
@@ -192,6 +194,8 @@ def test_parse_event_failed_password_invalid_user():
         kind="failed",
         username="admin",
         timestamp=datetime(2026, 7, 20, 8, 12, 2),
+        host="srv",
+        method="password",
     )
 
 
@@ -209,6 +213,8 @@ def test_parse_event_invalid_user():
         kind="failed",
         username="test",
         timestamp=datetime(2026, 7, 20, 8, 12, 3),
+        host="srv",
+        method=None,
     )
 
 
@@ -226,6 +232,8 @@ def test_parse_event_accepted_password():
         kind="accepted",
         username="manuel",
         timestamp=datetime(2026, 7, 20, 8, 12, 4),
+        host="srv",
+        method="password",
     )
 
 
@@ -243,6 +251,8 @@ def test_parse_event_accepted_publickey():
         kind="accepted",
         username="manuel",
         timestamp=datetime(2026, 7, 20, 8, 12, 5),
+        host="srv",
+        method="publickey",
     )
 
 
@@ -264,6 +274,8 @@ def test_parse_event_without_timestamp():
         kind="failed",
         username="root",
         timestamp=None,
+        host=None,
+        method="password",
     )
 
 
@@ -298,12 +310,16 @@ def test_parse_events_reads_authentication_events_in_file_order(tmp_path):
             kind="failed",
             username="root",
             timestamp=datetime(2026, 7, 20, 8, 12, 2),
+            host="srv",
+            method="password",
         ),
         LogEvent(
             ip="192.168.1.10",
             kind="accepted",
             username="manuel",
             timestamp=datetime(2026, 7, 20, 8, 12, 1),
+            host="srv",
+            method="publickey",
         ),
     ]
 
@@ -667,7 +683,21 @@ def test_extract_ips_rejects_invalid_source_tokens(
 
 def test_accepted_ipv6_event_is_normalized():
     event = parse_event("sshd[2]: Accepted publickey for admin from 2001:DB8::A")
-    assert event == LogEvent("2001:db8::a", "accepted", "admin", None)
+    assert event == LogEvent("2001:db8::a", "accepted", "admin", None, method="publickey")
+
+
+@pytest.mark.parametrize("prefix, host", [
+    ("web-01.example.org sshd-session[21]: ", "web-01.example.org"),
+    ("web-01 logger[21]: ", None),
+    ("web-01 sshd[21]: unrelated text: ", None),
+])
+def test_only_direct_ssh_messages_receive_host_metadata(prefix, host):
+    event = parse_event(
+        f"2026-07-20T08:12:01Z {prefix}Accepted publickey for admin from 2001:db8::7"
+    )
+    assert event is not None
+    assert event.host == host
+    assert event.method == "publickey"
 
 
 @pytest.mark.parametrize("window_seconds", [None, 60])

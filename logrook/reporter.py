@@ -5,7 +5,9 @@ import stat
 import tempfile
 from contextlib import contextmanager, suppress
 from typing import Optional
-from logrook.parser import IPSummary
+from logrook.correlation import DEFAULT_CORRELATION_WINDOW, Correlation
+from logrook.evidence import login_failures
+from logrook.parser import EvidenceSummary, IPSummary
 
 
 CSV_FIELDS = [
@@ -34,6 +36,10 @@ EVIDENCE_FIELDS = [
 
 
 
+def _evidence_scope(summary: IPSummary) -> str:
+    return "selected_window" if summary.window is not None else "whole_file"
+
+
 def context_fields(summary: IPSummary) -> dict:
     """Serialize local context without including VirusTotal results."""
     window = summary.window
@@ -54,7 +60,20 @@ def context_fields(summary: IPSummary) -> dict:
             if window else ""
         ),
     }
+
+
 def result_rows(summary: IPSummary, result: dict) -> list[dict]:
+    """Keep all login sequences together once per IP, independent of row count."""
+    rows = _attempt_rows(summary, result)
+    if summary.correlations:
+        rows[0]["correlations"] = json.dumps(
+            _json_correlations(summary),
+            ensure_ascii=False, separators=(",", ":"),
+        )
+    return rows
+
+
+def _attempt_rows(summary: IPSummary, result: dict) -> list[dict]:
     """
     Builds export rows for one completed IP without modifying its result.
 
@@ -71,11 +90,7 @@ def result_rows(summary: IPSummary, result: dict) -> list[dict]:
     common = {
         **base,
         "evidence_log": evidence.log_path,
-        "evidence_scope": (
-            "selected_window"
-            if summary.window is not None
-            else "whole_file"
-        ),
+        "evidence_scope": _evidence_scope(summary),
         "evidence_total_attempts": evidence.total_attempts,
         "evidence_shown_attempts": len(evidence.attempts),
     }
@@ -103,6 +118,76 @@ def result_rows(summary: IPSummary, result: dict) -> list[dict]:
 
     return rows
 
+def _json_sources(sources) -> list[dict]:
+    return [{"line_number": source.line_number, "text": source.text} for source in sources]
+
+
+def _json_correlation(match: Correlation, evidence: Optional[EvidenceSummary]) -> dict:
+    """Keep the success and its own failure sample separate from peak activity."""
+    success = match.success.event
+    same = match.same_user_count
+    detail = None
+    if evidence is not None:
+        failures = login_failures(match, evidence)
+        detail = {
+            "log_path": evidence.log_path,
+            "shown_failures": len(failures),
+            "failures": [
+                {
+                    "number": index,
+                    "username": failure.event.username,
+                    "method": failure.event.method,
+                    "timestamp": failure.event.timestamp.isoformat(),
+                    "sources": _json_sources(failure.sources),
+                }
+                for index, failure in enumerate(failures, 1)
+            ],
+            "success_sources": _json_sources(match.success.sources),
+        }
+    return {
+        "success": {
+            "host": success.host,
+            "username": success.username,
+            "method": success.method,
+            "timestamp": success.timestamp.isoformat(),
+        },
+        "window_seconds": match.window_seconds,
+        "total_failures": len(match.failures),
+        "same_user_count": same,
+        "other_user_count": len(match.failures) - same,
+        "evidence": detail,
+    }
+
+
+def _json_correlations(summary: IPSummary) -> list[dict]:
+    return [_json_correlation(match, summary.evidence) for match in summary.correlations]
+
+
+def _json_evidence(summary: IPSummary) -> Optional[dict]:
+    evidence = summary.evidence
+    if evidence is None:
+        return None
+    attempts = [
+        {
+            "number": index,
+            "username": attempt.event.username,
+            "timestamp": (
+                attempt.event.timestamp.isoformat()
+                if attempt.event.timestamp is not None else None
+            ),
+            "sources": _json_sources(attempt.sources),
+        }
+        for index, attempt in enumerate(evidence.attempts, start=1)
+    ]
+    return {
+        "log_path": evidence.log_path,
+        "scope": _evidence_scope(summary),
+        "total_attempts": evidence.total_attempts,
+        "shown_attempts": len(attempts),
+        "attempts": attempts,
+    }
+
+
 def json_result(
         summary: IPSummary,
         result: dict,
@@ -112,7 +197,6 @@ def json_result(
 ) -> dict:
     """Build a structured JSON result for one completed IP."""
     window = summary.window
-    evidence = summary.evidence
     engines = result["malicious_engines"]
 
     if not vt_enabled:
@@ -133,41 +217,6 @@ def json_result(
             "users": window.users,
         }
 
-    evidence_data = None
-    if evidence is not None:
-        attempts = []
-
-        for index, attempt in enumerate(evidence.attempts, start=1):
-            event = attempt.event
-            attempts.append({
-                "number": index,
-                "username": event.username,
-                "timestamp": (
-                    event.timestamp.isoformat()
-                    if event.timestamp is not None
-                    else None
-                ),
-                "sources": [
-                    {
-                        "line_number": source.line_number,
-                        "text": source.text,
-                    }
-                    for source in attempt.sources
-                ],
-            })
-
-        evidence_data = {
-            "log_path": evidence.log_path,
-            "scope": (
-                "selected_window"
-                if window is not None
-                else "whole_file"
-            ),
-            "total_attempts": evidence.total_attempts,
-            "shown_attempts": len(attempts),
-            "attempts": attempts,
-        }
-
     return {
         "ip": summary.ip,
         "total_attempts": summary.total_attempts,
@@ -183,13 +232,14 @@ def json_result(
             else None
         ),
         "window": window_data,
+        "correlations": _json_correlations(summary),
         "virustotal": {
             "status": status,
             "malicious_engines": (
                 engines if status == "success" else None
             ),
         },
-        "evidence": evidence_data,
+        "evidence": _json_evidence(summary),
     }
 
 def json_report(
@@ -198,6 +248,7 @@ def json_report(
         threshold: int,
         window_seconds: Optional[int],
         ip_filter: Optional[set[str]],
+        user_filter: Optional[set[str]] = None,
         assumed_year: Optional[int],
         vt_enabled: bool,
         evidence_limit: Optional[int],
@@ -216,6 +267,8 @@ def json_report(
         "analysis": {
             "threshold": threshold,
             "window_seconds": window_seconds,
+            "correlation_window_seconds": window_seconds or DEFAULT_CORRELATION_WINDOW,
+            "user_filter": sorted(user_filter) if user_filter is not None else None,
             "ip_filter": (
                 sorted(ip_filter)
                 if ip_filter is not None
@@ -271,6 +324,8 @@ def export_to_csv(data: list, filename: str) -> None:
     fields = CSV_FIELDS
     if any("attempt_number" in row for row in data):
         fields = CSV_FIELDS + EVIDENCE_FIELDS
+    if any("correlations" in row for row in data):
+        fields = fields + ["correlations"]
 
     with _atomic_report(filename, newline="") as file:
         writer = csv.DictWriter(file, fieldnames=fields)

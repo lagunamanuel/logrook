@@ -14,3 +14,4 @@
 2026-07-20T08:01:22 lab sshd[111]: Failed password for root from 2001:db8::7 port 50111 ssh2
 2026-07-20T08:02:20 lab sshd[112]: Failed password for deploy from 2001:db8::7 port 50112 ssh2
 2026-07-20T08:03:00 lab sshd[113]: Failed password for admin from 2001:db8::7 port 50113 ssh2
+2026-07-20T08:08:00 lab sshd[114]: Accepted publickey for deploy from 2001:db8::7 port 50114 ssh2

@@ -1,3 +1,12 @@
+logrook (1.7.0-1) unstable; urgency=medium
+
+  * Correlate successful SSH logins with preceding failures by host and IP.
+  * Recognize sshd-auth messages and support exact username filters.
+  * Include login evidence in terminal, JSON and CSV reports.
+  * Update the manual and bundled offline demonstration.
+
+ -- Manuel Laguna Martinez <lagunamanuel8@gmail.com>  Wed, 30 Dec 2026 17:05:06 +0100
+
 logrook (1.6.6-1) unstable; urgency=medium
 
   * Reject VirusTotal redirects and avoid exposing request details.

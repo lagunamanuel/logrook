@@ -7,7 +7,7 @@ import os
 import sys
 from pathlib import Path
 from typing import Optional
-from logrook.branding import render_banner
+from logrook.branding import get_version_label, render_banner
 from logrook.parser import normalize_ip
 from logrook.terminal import colorize, detect_terminal, safe_text
 
@@ -133,6 +133,8 @@ def build_parser() -> LogRookArgumentParser:
         epilog=(
             "EXAMPLES\n"
             "  logrook --demo\n"
+            "  logrook --demo -u root -e\n"
+            "  logrook --demo -i 2001:db8::7 -t 1 -e\n"
             "  logrook -l auth.log\n"
             "  logrook -l auth.log -t 5 -w 300 -o results.csv\n"
             "  logrook -l auth.log --vt --local-first -o results.csv\n"
@@ -150,10 +152,18 @@ def build_parser() -> LogRookArgumentParser:
     if hasattr(parser, "color"):
         parser.color = False
 
+
+    parser.add_argument(
+        "-V", "--version",
+        action="version",
+        version=get_version_label(),
+        help="Show the installed version and exit",
+    )
+
     detection = parser.add_argument_group("INPUT AND DETECTION")
     source = detection.add_mutually_exclusive_group(required=True)
     source.add_argument(
-        "-l", "--log",
+        "-l","-f", "--log",
         metavar="LOG",
         help="Path to the log file to analyze",
     )
@@ -176,10 +186,16 @@ def build_parser() -> LogRookArgumentParser:
         help="Require the threshold within this many seconds",
     )
     detection.add_argument(
-        "--ip",
+         "-i","--ip",
         action="append",
         metavar="IP",
         help="Only analyze this IPv4 or IPv6 address; repeat to select multiple addresses",
+    )
+    detection.add_argument(
+        "-u", "--user",
+        action="append",
+        metavar="USER",
+        help="Only analyze this exact username; repeat to select multiple users",
     )
 
     enrichment = parser.add_argument_group("VIRUSTOTAL AND DISPLAY")
@@ -209,13 +225,16 @@ def build_parser() -> LogRookArgumentParser:
     output.add_argument(
         "-e", "--evidence",
         action="store_true",
-        help="Show up to 5 counted attempts per IP with source lines",
+        help=(
+            "Show source lines for up to 5 attempts per IP and up to 5 "
+            "failures per correlated login, plus the login itself"
+        ),
     )
     output.add_argument(
         "--evidence-all",
         action="store_true",
         help=(
-            "Show all evidence in the selected scope; "
+            "Show all evidence in the selected scope and for each correlated login; "
             "may use more memory and produce large output"
         ),
     )
@@ -281,6 +300,14 @@ def validate_args(
             2,
             "[ERROR] --threshold must be positive\n",
         )
+    if args.user is not None:
+        if any(not user.strip() for user in args.user):
+            parser.exit(
+                2,
+                "[ERROR] --user requires a non-empty username\n",
+            )
+        args.user = set(args.user)
+
     if args.ip is not None:
         try:
             args.ip = {normalize_ip(value) for value in args.ip}

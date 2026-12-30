@@ -7,6 +7,18 @@ from importlib.metadata import PackageNotFoundError, version
 from logrook.terminal import colorize
 
 
+def get_version_label() -> str:
+    """Return the application name and installed package version."""
+    try:
+        package_version = version("logrook")
+    except PackageNotFoundError:
+        package_version = "development"
+
+    return f"LogRook v{package_version}"
+
+
+
+
 def render_banner(
     *,
     large: bool = False,
@@ -25,12 +37,8 @@ def render_banner(
     Returns:
         str: Multiline application banner.
     """
-    try:
-        package_version = version("logrook")
-    except PackageNotFoundError:
-        package_version = "development"
+    name = get_version_label()
 
-    name = f"LogRook v{package_version}"
 
     if large:
         profile = r"""

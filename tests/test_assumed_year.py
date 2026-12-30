@@ -1,4 +1,5 @@
 import csv
+import json
 from datetime import datetime
 from unittest.mock import patch
 
@@ -20,6 +21,22 @@ def fixed_year(monkeypatch):
     monkeypatch.setattr("logrook.parser.datetime", FixedDatetime)
     monkeypatch.setattr("sys.stdout.isatty", lambda: False)
     monkeypatch.setattr("sys.stderr.isatty", lambda: False)
+
+
+def test_correlated_syslog_success_reports_inferred_year(tmp_path, monkeypatch, capsys, fixed_year):
+    log = tmp_path / "auth.log"
+    report = tmp_path / "case.json"
+    log.write_text(
+        "2024-01-01T10:00:00 lab sshd[1]: Failed password for root from 192.0.2.42\n"
+        "Jan  1 10:00:01 lab sshd[2]: Accepted password for root from 192.0.2.42\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr("sys.argv", ["logrook", "-f", str(log), "-t", "1", "-o", str(report)])
+    main()
+    data = json.loads(report.read_text(encoding="utf-8"))
+    assert data["results"][0]["correlations"][0]["success"]["timestamp"] == "2024-01-01T10:00:01"
+    assert data["analysis"]["assumed_year"] == 2024
+    assert capsys.readouterr().err.count("assumed 2024") == 1
 
 
 @pytest.mark.parametrize(
