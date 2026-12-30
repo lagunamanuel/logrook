@@ -186,7 +186,7 @@ def render_ip_context(
     without truncating them.
 
     Applies optional IP highlighting after calculating the box layout.
-    Includes local evidence when present, before the optional
+    Includes successful logins after failures and local evidence before the optional
     supplied VirusTotal status.
     Does not print output or make API calls.
 
@@ -269,6 +269,27 @@ def render_ip_context(
         add_field("Window users", _format_users(window.users))
         add_field("Window start", format_date(window.start))
         add_field("Window end", format_date(window.end))
+
+    for match in summary.correlations:
+        success = match.success.event
+        total = len(match.failures)
+        same = match.same_user_count
+        add_line()
+        heading = "[SSH] Successful login after failures"
+        for part in textwrap.wrap(heading, width=inner_width):
+            add_line(part)
+            lines[-1] = lines[-1].replace(
+                part, colorize(part, "yellow", enabled=use_color), 1,
+            )
+        add_field("Accepted at", format_date(success.timestamp))
+        add_field("Host", _safe_text(success.host or "N/A"))
+        add_field("Account", _safe_text(success.username))
+        add_field("Method", _safe_text(success.method or "N/A"))
+        add_field("Prior failures", f"{total} within {match.window_seconds} s")
+        add_field("By account", f"{same} same account, {total - same} other")
+
+    if summary.correlations:
+        add_wrapped("Does not prove compromise. Verify the login was expected.")
 
     if summary.evidence is not None:
         add_line()

@@ -20,6 +20,18 @@ def demo(tmp_path, monkeypatch):
     return run
 
 
+@pytest.mark.parametrize("options", [(), ("--local-first",)])
+def test_demo_shows_correlations_without_evidence(demo, capsys, options):
+    demo(*options)
+    output = capsys.readouterr().out
+    assert output.count("[SSH] Successful login after failures") == 1
+    assert "2026-07-20 08:00:36" in output
+    assert "5 within 300 s" in output
+    assert "5 same account, 0 other" in output
+    assert "Does not prove compromise" in output
+    assert "\x1b" not in output
+
+
 def test_demo_ignores_working_directory(demo, tmp_path, capsys):
     (tmp_path / "examples").mkdir()
     (tmp_path / "examples/auth.log").write_text("", encoding="utf-8")

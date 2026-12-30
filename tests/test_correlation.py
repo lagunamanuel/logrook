@@ -1,6 +1,7 @@
 import pytest
 
 from logrook import correlation
+from logrook.boxes import render_ip_context, render_lookup_context
 from logrook.cli import demo_log_path
 from logrook.parser import _iter_auth_entries, analyze_log
 
@@ -58,6 +59,38 @@ def test_success_window_independent_of_peak_and_evidence_sample(tmp_path, window
     summary, = analyze_log(path, threshold=2, window_seconds=window, evidence_limit=1)
     assert summary.evidence.attempts[0].sources[0].line_number == 1
     assert [f.line_number for m in summary.correlations for f in m.failures] == expected
+
+
+def test_multiple_logins_show_account_context_before_evidence_and_lookup(tmp_path):
+    path = tmp_path / "auth.log"
+    path.write_text("\n".join([
+        record("08:00:00"), record("08:00:01", "deploy", success=True),
+        record("08:00:02"), record("08:00:03", success=True),
+    ]), encoding="utf-8")
+    summary, = analyze_log(path, threshold=1, window_seconds=60, evidence_limit=1)
+    text = render_ip_context(summary, vt_status="pending")
+    assert text.count("[SSH]") == 2
+    assert text.index("Window context") < text.index("[SSH]") < text.index("deploy")
+    assert text.index("0 same account, 1 other") < text.index("1 same account, 0 other")
+    assert text.index("08:00:03") < text.index("[EVIDENCE]") < text.index("VirusTotal")
+    assert "1 within 60 s" in text
+    assert "publickey" in text and "lab" in text
+    assert "[SSH]" not in render_lookup_context(summary)
+
+
+def test_login_fields_are_escaped_and_wrap_in_narrow_boxes(tmp_path):
+    path = tmp_path / "auth.log"
+    user = "x" * 50 + "\x1b[31m"
+    path.write_text("\n".join([
+        record("08:00:00"), record("08:00:01", user, success=True),
+    ]), encoding="utf-8")
+    summary, = analyze_log(path, threshold=1)
+    text = render_ip_context(summary, width=40, use_unicode=False)
+    assert "[SSH]" in text and "\x1b" not in text
+    account = text.split("Account", 1)[1].split("Method", 1)[0]
+    assert "".join(account.replace("|", "").split()) == "x" * 50 + r"\u001b[31m"
+    assert all(len(line) == 40 for line in text.splitlines())
+    assert "\x1b[33m[SSH]" in render_ip_context(summary, use_color=True)
 
 
 def test_demo_analysis_limits_correlations_to_selected_ip():

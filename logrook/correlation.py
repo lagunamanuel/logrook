@@ -17,6 +17,7 @@ class Correlation:
 
     success: _AuthEntry
     failures: tuple[_AuthEntry, ...]
+    window_seconds: int = 300
 
     @property
     def same_user_count(self) -> int:
@@ -70,7 +71,7 @@ def correlate(
                     <= window_seconds
                 )
                 if len(failures) >= threshold:
-                    matches.append(Correlation(entry, failures))
+                    matches.append(Correlation(entry, failures, window_seconds))
                 pending.clear()
 
     return sorted(matches, key=lambda match: match.success.line_number)
