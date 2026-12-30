@@ -329,7 +329,8 @@ def has_burst(
 
 
 # Match the SSH process after a supported timestamp.
-_SSH_PROCESS = re.compile(r"\s+(\S+) sshd(?:-session|-auth)?\[(\d+)\]:\s+")
+# A syslog NILVALUE cannot identify a host for pairing or login correlation.
+_SSH_PROCESS = re.compile(r"\s+(?!-\s)(\S+) sshd(?:-session|-auth)?\[(\d+)\]:\s+")
 _SOURCE_PORT = re.compile(r"\s+port (\S+)")
 _CONNECTION_END = (
     "Connection closed",

@@ -16,6 +16,19 @@ def analyze(lines, **options):
     return correlation.correlate(entries, **options)
 
 
+def test_missing_host_cannot_link_failures_or_successes(tmp_path):
+    path = tmp_path / "auth.log"
+    path.write_text("\n".join([
+        record("08:00:00", host="-").replace("Failed password for", "Invalid user"),
+        record("08:00:01", host="-").replace("for root", "for invalid user root"),
+        record("08:00:02", host="-", success=True),
+    ]), encoding="utf-8")
+    summary, = analyze_log(path, threshold=1, evidence_limit=None)
+    assert summary.correlations == ()
+    assert summary.total_attempts == 2
+    assert all(a.event.host is None for a in summary.evidence.attempts)
+
+
 def test_hidden_success_resets_without_appearing_in_filtered_results(tmp_path):
     path = tmp_path / "auth.log"
     path.write_text("\n".join([
