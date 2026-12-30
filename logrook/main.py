@@ -4,7 +4,8 @@ import sys
 from logrook.api import check_ip_virustotal, summarize_vt_data
 from logrook.cli import build_parser, validate_args
 from logrook.display import ConsoleDisplay, report_vt_result
-from logrook.parser import AnalysisDiagnostics, analyze_log, is_public_ip
+from logrook.analysis import analyze_log
+from logrook.parser import AnalysisDiagnostics, is_public_ip
 from logrook.reporter import json_report, json_result, result_rows
 from logrook.terminal import safe_text
 
