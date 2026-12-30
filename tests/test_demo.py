@@ -52,6 +52,18 @@ def test_demo_window_and_exports(demo, tmp_path, flag, count):
     result, = json.loads((tmp_path / "a.json").read_text(encoding="utf-8"))["results"]
     assert result["ip"] == "192.0.2.42"
     assert len(rows) == len(result["evidence"]["attempts"]) == count
+    assert json.loads(rows[0]["correlations"]) == result["correlations"]
+    assert all(row["correlations"] == "" for row in rows[1:])
+
+
+def test_demo_csv_correlations_without_raw_evidence(demo, tmp_path):
+    demo("-o", "summary.csv")
+    with (tmp_path / "summary.csv").open(encoding="utf-8", newline="") as stream:
+        ipv4, ipv6 = csv.DictReader(stream)
+    login, = json.loads(ipv4["correlations"])
+    assert login["total_failures"] == 5
+    assert login["evidence"] is None
+    assert ipv6["correlations"] == ""
 
 
 def test_demo_json_records_selected_users_and_correlated_login(demo, tmp_path):

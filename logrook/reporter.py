@@ -55,7 +55,20 @@ def context_fields(summary: IPSummary) -> dict:
             if window else ""
         ),
     }
+
+
 def result_rows(summary: IPSummary, result: dict) -> list[dict]:
+    """Keep all login sequences together once per IP, independent of row count."""
+    rows = _attempt_rows(summary, result)
+    if summary.correlations:
+        rows[0]["correlations"] = json.dumps(
+            [_json_correlation(match, summary.evidence) for match in summary.correlations],
+            ensure_ascii=False, separators=(",", ":"),
+        )
+    return rows
+
+
+def _attempt_rows(summary: IPSummary, result: dict) -> list[dict]:
     """
     Builds export rows for one completed IP without modifying its result.
 
@@ -311,6 +324,8 @@ def export_to_csv(data: list, filename: str) -> None:
     fields = CSV_FIELDS
     if any("attempt_number" in row for row in data):
         fields = CSV_FIELDS + EVIDENCE_FIELDS
+    if any("correlations" in row for row in data):
+        fields = fields + ["correlations"]
 
     with _atomic_report(filename, newline="") as file:
         writer = csv.DictWriter(file, fieldnames=fields)
