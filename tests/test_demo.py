@@ -75,6 +75,30 @@ def test_demo_json_records_selected_users_and_correlated_login(demo, tmp_path):
     assert login["same_user_count"] == 5
 
 
+def test_demo_distinguishes_login_and_below_threshold_control(demo, tmp_path):
+    demo("-t", "2", "-u", "root", "-u", "deploy", "-e", "-o", "case.json")
+    report = json.loads((tmp_path / "case.json").read_text(encoding="utf-8"))
+    ipv4, ipv6 = report["results"]
+    login, = ipv4["correlations"]
+    assert login["success"]["username"] == "root"
+    assert [s["sources"][0]["line_number"] for s in login["evidence"]["failures"]] == [
+        1, 4, 7, 9, 10,
+    ]
+    assert ipv6["correlations"] == []
+    assert ipv6["total_attempts"] == 3
+
+
+def test_demo_lower_threshold_reveals_cross_account_login(demo, tmp_path):
+    demo("-i", "2001:db8::7", "-t", "1", "-e", "-o", "cross.json")
+    report = json.loads((tmp_path / "cross.json").read_text(encoding="utf-8"))
+    login, = report["results"][0]["correlations"]
+    assert login["success"]["username"] == "deploy"
+    assert login["same_user_count"] == 0
+    assert login["other_user_count"] == 1
+    assert login["evidence"]["failures"][0]["username"] == "admin"
+    assert login["evidence"]["success_sources"][0]["line_number"] == 17
+
+
 def test_demo_ipv6_filter(demo, capsys):
     demo("--ip", "2001:DB8::7", "-e")
     out = capsys.readouterr().out

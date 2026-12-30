@@ -133,6 +133,8 @@ def build_parser() -> LogRookArgumentParser:
         epilog=(
             "EXAMPLES\n"
             "  logrook --demo\n"
+            "  logrook --demo -u root -e\n"
+            "  logrook --demo -i 2001:db8::7 -t 1 -e\n"
             "  logrook -l auth.log\n"
             "  logrook -l auth.log -t 5 -w 300 -o results.csv\n"
             "  logrook -l auth.log --vt --local-first -o results.csv\n"
