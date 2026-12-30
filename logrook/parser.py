@@ -73,6 +73,7 @@ class _AuthEntry:
     event: LogEvent
     replaced_line_number: Optional[int] = None
     sources: tuple[SourceLine, ...] = ()
+    assumed_year: Optional[int] = None
 
 @dataclass(frozen=True)
 class WindowSummary:
@@ -103,7 +104,7 @@ class AnalysisDiagnostics:
 
     Attributes:
         assumed_year (Optional[int]): Year used for valid, yearless
-            timestamps in failed authentication events, or None.
+            timestamps in failures or correlated logins, or None.
     """
     assumed_year: Optional[int] = None
 
@@ -444,18 +445,17 @@ def _iter_auth_entries(
         elif not is_failed_login(line):
             continue
 
-        if (
-            diagnostics is not None
-            and (diagnose_accepted or event.kind == "failed")
-            and event.timestamp is not None
-            and SYSLOG_TIMESTAMP.match(line) is not None
-        ):
-            diagnostics.assumed_year = year
+        assumed_year = None
+        if event.timestamp is not None and stamp and stamp.re is SYSLOG_TIMESTAMP:
+            assumed_year = year
+            if diagnostics is not None and (diagnose_accepted or event.kind == "failed"):
+                diagnostics.assumed_year = year
         yield _AuthEntry(
             line_number=line_number,
             event=event,
             replaced_line_number=replaced,
             sources=sources,
+            assumed_year=assumed_year,
         )
 
 
@@ -675,6 +675,11 @@ def analyze_log(
                 match for match in matches
                 if user_filter is None or match.success.event.username in user_filter
             )
+            if diagnostics is not None:
+                for match in correlations:
+                    if match.success.assumed_year is not None:
+                        diagnostics.assumed_year = match.success.assumed_year
+                        break
 
         summaries.append(
             IPSummary(

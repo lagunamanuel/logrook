@@ -251,7 +251,7 @@ Run `logrook --help` for the current interactive help.
 - **SSH authentication, IPv4 and IPv6.** Reads failed-password and invalid-user messages from a single UTF-8 file. Standard input and compressed logs are unsupported.
 - **Signals, not verdicts.** Thresholds identify activity for review. Successful logins do not count toward detections; neither a threshold nor VT reputation establishes malicious intent.
 - **Evidence is opt-in and included in every requested export.** Review original lines and log paths before sharing reports or screenshots. Evidence collection uses additional memory, even with the five-attempt display limit. Exporting both formats keeps both representations in memory.
-- **Yearless syslog dates.** The current year is assumed and a warning is shown when valid failed-event timestamps use it. No year rollover or timezone is inferred.
+- **Yearless syslog dates.** The current year is assumed. A warning covers dated failures and successful logins included in reported correlations. No year rollover or timezone is inferred.
 - **Terminal width.** At least **72 columns** is recommended. Narrower terminals may wrap box borders. `NO_COLOR=1` disables colors; redirected output is static ASCII without branding or ANSI updates.
 
 <details>
