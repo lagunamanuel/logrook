@@ -33,6 +33,17 @@ To update an existing PyPI installation, run `pipx upgrade logrook`.
 For a specific release, you can also download its wheel from
 [GitHub Releases](https://github.com/lagunamanuel/logrook/releases).
 
+## Review a successful login after failures
+
+```bash
+logrook --demo -u root -e
+```
+
+Five failures from the same IP on `lab` precede the accepted login on
+line 11. Check whether the account owner expected the login. Each match
+has its own evidence, separate from the busiest activity window.
+Repeat `-u` for more accounts or omit it to review all users.
+
 ## Analyze a log locally
 
 ```bash
