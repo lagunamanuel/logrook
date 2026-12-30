@@ -29,6 +29,20 @@ def test_missing_host_cannot_link_failures_or_successes(tmp_path):
     assert all(a.event.host is None for a in summary.evidence.attempts)
 
 
+def test_out_of_order_successes_and_ties_retain_first_login_after_each_failure(tmp_path):
+    path = tmp_path / "auth.log"
+    path.write_text("\n".join([
+        record("08:02:00", success=True),
+        record("08:02:00", "deploy", success=True),
+        record("08:01:00"),
+        record("08:02:00"),
+        record("08:02:00", "deploy", success=True),
+    ]), encoding="utf-8")
+    summary, = analyze_log(path, threshold=1, evidence_limit=None)
+    assert [(m.success.line_number, m.failures[0].line_number)
+            for m in summary.correlations] == [(1, 3), (5, 4)]
+
+
 def test_hidden_success_resets_without_appearing_in_filtered_results(tmp_path):
     path = tmp_path / "auth.log"
     path.write_text("\n".join([

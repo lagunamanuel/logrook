@@ -5,6 +5,7 @@ import ipaddress
 from datetime import datetime, timedelta
 from typing import Optional
 from dataclasses import dataclass
+from itertools import chain
 
 from logrook.correlation import DEFAULT_CORRELATION_WINDOW, Correlation, correlate
 
@@ -229,6 +230,10 @@ def parse_event(line: str, year: Optional[int] = None) -> Optional[LogEvent]:
         Optional[LogEvent]: The parsed event, or None if the line is not
         an authentication event.
     """
+    return _parse_event(line, year, lambda value: value)
+
+
+def _parse_event(line, year, share):
     match = EVENT_PATTERN.search(line)
     if not match:
         return None
@@ -245,12 +250,12 @@ def parse_event(line: str, year: Optional[int] = None) -> Optional[LogEvent]:
 
     kind = "accepted" if match.group("kind") == "Accepted" else "failed"
     return LogEvent(
-        ip=ip,
+        ip=share(ip),
         kind=kind,
-        username=match.group("username"),
+        username=share(match.group("username")),
         timestamp=parse_timestamp(line, year),
-        host=host,
-        method=match.group("method"),
+        host=share(host),
+        method=share(match.group("method")),
     )
 
 
@@ -369,6 +374,16 @@ def _iter_auth_entries(
     """
     pending = {}
     year = datetime.now().year
+    # Share common tokens for this scan only. Bound the pool for logs with
+    # many distinct users and avoid retaining oversized untrusted values.
+    tokens = {}
+
+    def share(value):
+        if value is None or len(value) > 256:
+            return value
+        if len(tokens) < 4096:
+            return tokens.setdefault(value, value)
+        return tokens.get(value, value)
 
     for line_number, line in enumerate(lines, start=1):
         stamp = ISO_TIMESTAMP.match(line) or SYSLOG_TIMESTAMP.match(line)
@@ -380,7 +395,7 @@ def _iter_auth_entries(
             pending.pop(key, None)
             continue
 
-        event = parse_event(line, year)
+        event = _parse_event(line, year, share)
         if event is None:
             continue
 
@@ -559,10 +574,10 @@ def analyze_log(
     if diagnostics is not None:
         diagnostics.assumed_year = None
 
-    events_by_ip = defaultdict(dict)
-    auth_by_ip = defaultdict(list)
-    ips_with_success = set()
-    sources_by_ip = defaultdict(dict) if capture_sources else None
+    failures_by_ip = defaultdict(dict)
+    successes_by_ip = defaultdict(list)
+    last_success = None
+
     with open(log_path, "r", encoding="utf-8") as file:
         for entry in _iter_auth_entries(
                 file,
@@ -571,38 +586,28 @@ def analyze_log(
                 include_accepted=True,
                 diagnose_accepted=False,
         ):
-            line_number = entry.line_number
             event = entry.event
-            replaced = entry.replaced_line_number
             if ip_filter is not None and event.ip not in ip_filter:
                 continue
-            # Keep all sequence boundaries without counting successes as failures.
             if event.kind == "accepted":
-                auth_by_ip[event.ip].append(entry)
-                ips_with_success.add(event.ip)
+                # Only the first consecutive success at an identical instant
+                # can close a nonempty sequence, even for out-of-order logs.
+                key = (event.ip, event.host, event.timestamp)
+                if key != last_success:
+                    successes_by_ip[event.ip].append(entry)
+                    last_success = key
                 continue
+            last_success = None
             if user_filter is not None and event.username not in user_filter:
                 continue
-            auth_by_ip[event.ip].append(entry)
-            events = events_by_ip[event.ip]
-            sources = (
-                sources_by_ip[event.ip]
-                if sources_by_ip is not None
-                else None
-            )
-
-            if replaced is not None:
-                del events[replaced]
-                if sources is not None:
-                    del sources[replaced]
-
-            events[line_number] = event
-            if sources is not None:
-                sources[line_number] = entry.sources
+            failures = failures_by_ip[event.ip]
+            if entry.replaced_line_number is not None:
+                del failures[entry.replaced_line_number]
+            failures[entry.line_number] = entry
 
     summaries = []
-    for ip, entries in events_by_ip.items():
-        events = list(entries.values())
+    for ip, entries in failures_by_ip.items():
+        events = [entry.event for entry in entries.values()]
         timestamps = [
             event.timestamp
             for event in events
@@ -639,7 +644,8 @@ def analyze_log(
             attempts = []
             scope_total = 0
 
-            for line_number, event in entries.items():
+            for entry in entries.values():
+                event = entry.event
                 if window is not None and (
                     event.timestamp is None
                     or not window.start <= event.timestamp <= window.end
@@ -654,7 +660,7 @@ def analyze_log(
                     attempts.append(
                         AttemptEvidence(
                             event=event,
-                            sources=sources_by_ip[ip][line_number],
+                            sources=entry.sources,
                         )
                     )
 
@@ -666,9 +672,9 @@ def analyze_log(
             )
 
         correlations = ()
-        if ip in ips_with_success:
+        if ip in successes_by_ip:
             matches = correlate(
-                auth_by_ip[ip], threshold=threshold,
+                chain(entries.values(), successes_by_ip[ip]), threshold=threshold,
                 window_seconds=window_seconds or DEFAULT_CORRELATION_WINDOW,
             )
             correlations = tuple(
