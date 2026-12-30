@@ -100,6 +100,46 @@ def test_demo_analysis_limits_correlations_to_selected_ip():
     assert len(match.failures) == 5
     assert summary.total_attempts == 7
     assert summary.evidence is None
+    assert "[LOGIN EVIDENCE]" not in render_ip_context(summary)
+
+
+@pytest.mark.parametrize("limit, shown", [(5, 5), (None, 6)])
+def test_login_evidence_has_its_own_sample_and_always_shows_success(tmp_path, limit, shown):
+    path = tmp_path / "auth.log"
+    lines = [record(f"08:00:0{i}") for i in range(7)]
+    for minute in ("15", "30"):
+        lines.extend(record(f"08:{minute}:0{i}") for i in range(6))
+        lines.append(record(f"08:{minute}:09", success=True))
+    path.write_text("\n".join(lines), encoding="utf-8")
+    summary, = analyze_log(path, window_seconds=60, evidence_limit=limit)
+    text = render_ip_context(summary)
+    logins, local = text.split("[EVIDENCE] LOCAL EVIDENCE")
+    _, first, second = logins.split("[LOGIN EVIDENCE]")
+    assert "Line 1 " in local and "Line 8 " not in local
+    for section, start in ((first, 8), (second, 15)):
+        assert f"{shown} of 6 failures" in section
+        assert ("--evidence-all" in section) == (shown < 6)
+        assert "Accepted publickey" in section
+        assert [n for n in range(1, 22) if f"Line {n} " in section] == [
+            *range(start, start + shown), start + 6,
+        ]
+    assert "[LOGIN EVIDENCE]" not in render_lookup_context(summary)
+
+
+def test_login_evidence_counts_paired_sources_once_and_escapes_text(tmp_path):
+    path = tmp_path / "auth.log"
+    path.write_text("\n".join([
+        record("08:00:00").replace("Failed password for", "Invalid user"),
+        record("08:00:01").replace("for root", "for invalid user root"),
+        record("08:00:02", success=True) + "\x1b[31m",
+    ]), encoding="utf-8")
+    summary, = analyze_log(path, threshold=1, evidence_limit=1)
+    output = render_ip_context(summary, use_unicode=False)
+    section = output.split("[LOGIN EVIDENCE]")[1].split("[EVIDENCE]")[0]
+    assert "1 of 1 failure " in section
+    assert section.index("Line 1 ") < section.index("Line 2 ") < section.index("Line 3 ")
+    assert r"\u001b" in section and "\x1b" not in section
+    assert all(len(row) == 40 for row in render_ip_context(summary, width=40).splitlines())
 
 
 def test_demo_preserves_five_normalized_attempts_and_success():

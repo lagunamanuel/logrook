@@ -223,13 +223,16 @@ def build_parser() -> LogRookArgumentParser:
     output.add_argument(
         "-e", "--evidence",
         action="store_true",
-        help="Show up to 5 counted attempts per IP with source lines",
+        help=(
+            "Show source lines for up to 5 attempts per IP and up to 5 "
+            "failures per correlated login, plus the login itself"
+        ),
     )
     output.add_argument(
         "--evidence-all",
         action="store_true",
         help=(
-            "Show all evidence in the selected scope; "
+            "Show all evidence in the selected scope and for each correlated login; "
             "may use more memory and produce large output"
         ),
     )

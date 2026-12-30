@@ -63,6 +63,7 @@ class EvidenceSummary:
     log_path: str
     total_attempts: int
     attempts: tuple[AttemptEvidence, ...]
+    limit: Optional[int] = None
 
 
 @dataclass(frozen=True)
@@ -529,7 +530,8 @@ def analyze_log(
         user_filter (Optional[set[str]]): Exact usernames to include.
             None includes all users; an empty set selects none.
             Applied before threshold and window calculations.
-        evidence_limit (Optional[int]): Maximum evidence attempts per IP.
+        evidence_limit (Optional[int]): Maximum attempts per IP and independently
+            per correlated login, excluding the successful event.
             Zero disables capture, a positive value limits the sample,
             and None includes all attempts in the selected scope.
 
@@ -659,6 +661,7 @@ def analyze_log(
                 log_path=str(log_path),
                 total_attempts=scope_total,
                 attempts=tuple(attempts),
+                limit=evidence_limit,
             )
 
         correlations = ()

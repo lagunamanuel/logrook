@@ -288,6 +288,26 @@ def render_ip_context(
         add_field("Prior failures", f"{total} within {match.window_seconds} s")
         add_field("By account", f"{same} same account, {total - same} other")
 
+        if summary.evidence is not None:
+            # The peak window may be unrelated to this particular login.
+            failures = match.failures[:summary.evidence.limit]
+            label = "[LOGIN EVIDENCE]"
+            add_line(label)
+            lines[-1] = lines[-1].replace(
+                label, colorize(label, "cyan", enabled=use_color), 1,
+            )
+            noun = "failure" if total == 1 else "failures"
+            add_field("Showing", f"{len(failures)} of {total} {noun} + login")
+            if len(failures) < total:
+                add_field("More", "Use --evidence-all for all preceding failures")
+            for index, failure in enumerate(failures, 1):
+                add_field(f"Failure {index}", format_date(failure.event.timestamp))
+                for source in failure.sources:
+                    add_field(f"Line {source.line_number}", _safe_text(source.text))
+            add_field("Login", format_date(success.timestamp))
+            for source in match.success.sources:
+                add_field(f"Line {source.line_number}", _safe_text(source.text))
+
     if summary.correlations:
         add_wrapped("Does not prove compromise. Verify the login was expected.")
 
