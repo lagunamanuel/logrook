@@ -167,6 +167,7 @@ def analyze_log(
 
     if diagnostics is not None:
         diagnostics.assumed_year = None
+        diagnostics.unparsed_auth_records = 0
 
     failures_by_ip, successes_by_ip = _group_entries(
         log_path, diagnostics, capture_sources, ip_filter, user_filter,

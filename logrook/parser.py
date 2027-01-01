@@ -119,8 +119,11 @@ class AnalysisDiagnostics:
     Attributes:
         assumed_year (Optional[int]): Year used for valid, yearless
             timestamps in failures or correlated logins, or None.
+        unparsed_auth_records: Direct supported SSH records with unreadable
+            account or source fields, before IP or account filtering.
     """
     assumed_year: Optional[int] = None
+    unparsed_auth_records: int = 0
 
 
 def is_failed_login(line: str) -> bool:
@@ -419,6 +422,11 @@ def _iter_auth_entries(
             if direct:
                 # Never join evidence across an unreadable authentication.
                 pending.pop(key, None)
+                if diagnostics is not None and (
+                    match.group("kind") == "Accepted"
+                    or message.startswith(FAILED_LOGIN_MARKERS)
+                ):
+                    diagnostics.unparsed_auth_records += 1
             continue
 
         replaced = None
