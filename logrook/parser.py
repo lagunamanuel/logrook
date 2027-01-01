@@ -24,11 +24,26 @@ ISO_TIMESTAMP = re.compile(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|
 #   "Failed password for invalid user admin from 192.0.2.42"
 #   "Accepted publickey for deploy from 192.0.2.42"
 #   "Invalid user admin from 192.0.2.42"
-# Capture the complete source token; parse_event validates and normalizes it.
+# Match the prefix once; the username can itself contain " from ".
 EVENT_PATTERN = re.compile(
     r'(?:(?P<kind>Failed|Accepted) (?P<method>\S+) for (?:invalid user )?|Invalid user )'
-    r'(?P<username>\S+) from (?P<ip>\S+)'
 )
+_SOURCE = re.compile(r"(\S+)(?=\s+port\s|\s+\[preauth\]\s*$|\s*$)")
+_EXTRA_ENDPOINT = re.compile(r" from \S+ port(?:\s|$)")
+
+
+def _auth_fields(line, prefix):
+    """Validate the final source without falling back to an earlier address."""
+    separator = line.rfind(" from ", prefix.end())
+    if separator < 0:
+        return None
+    username = line[prefix.end():separator]
+    if not username.strip() or _EXTRA_ENDPOINT.search(username):
+        return None
+    source = _SOURCE.match(line, separator + len(" from "))
+    if source is None:
+        return None
+    return username, source
 
 
 @dataclass(frozen=True)
@@ -119,7 +134,8 @@ def is_failed_login(line: str) -> bool:
         bool: True if the line contains a known failed-login marker.
     """
     match = EVENT_PATTERN.search(line)
-    return match is not None and match.group().startswith(FAILED_LOGIN_MARKERS)
+    return bool(match and match.group().startswith(FAILED_LOGIN_MARKERS)
+                and _auth_fields(line, match))
 
 def normalize_ip(raw_ip: str) -> str:
     """
@@ -233,11 +249,13 @@ def parse_event(line: str, year: Optional[int] = None) -> Optional[LogEvent]:
 
 def _parse_event(line, year, share):
     match = EVENT_PATTERN.search(line)
-    if not match:
+    fields = _auth_fields(line, match) if match else None
+    if not fields:
         return None
 
+    username, source = fields
     try:
-        ip = normalize_ip(match.group("ip"))
+        ip = normalize_ip(source.group(1))
     except ValueError:
         return None
 
@@ -250,7 +268,7 @@ def _parse_event(line, year, share):
     return LogEvent(
         ip=share(ip),
         kind=kind,
-        username=share(match.group("username")),
+        username=share(username),
         timestamp=parse_timestamp(line, year),
         host=share(host),
         method=share(match.group("method")),
@@ -408,7 +426,8 @@ def _iter_auth_entries(
         if key is not None and match is not None:
             # Any subsequent authentication entry consumes the prior candidate.
             previous = pending.pop(key, None)
-            port_match = _SOURCE_PORT.match(message, match.end())
+            _, source = _auth_fields(message, match)
+            port_match = _SOURCE_PORT.match(message, source.end())
             port = None
             valid_port = True
 
