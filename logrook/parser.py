@@ -244,12 +244,12 @@ def parse_event(line: str, year: Optional[int] = None) -> Optional[LogEvent]:
         Optional[LogEvent]: The parsed event, or None if the line is not
         an authentication event.
     """
-    return _parse_event(line, year, lambda value: value)
-
-
-def _parse_event(line, year, share):
     match = EVENT_PATTERN.search(line)
     fields = _auth_fields(line, match) if match else None
+    return _parse_event(line, year, lambda value: value, match, fields)
+
+
+def _parse_event(line, year, share, match, fields):
     if not fields:
         return None
 
@@ -411,8 +411,14 @@ def _iter_auth_entries(
             pending.pop(key, None)
             continue
 
-        event = _parse_event(line, year, share)
+        match = EVENT_PATTERN.search(line)
+        direct = process and match and process.end() == match.start()
+        fields = _auth_fields(line, match) if match else None
+        event = _parse_event(line, year, share, match, fields)
         if event is None:
+            if direct:
+                # Never join evidence across an unreadable authentication.
+                pending.pop(key, None)
             continue
 
         replaced = None
@@ -421,13 +427,11 @@ def _iter_auth_entries(
             if capture_sources and (event.kind == "failed" or include_accepted)
             else ()
         )
-        match = EVENT_PATTERN.match(message) if process else None
-
-        if key is not None and match is not None:
+        if direct:
             # Any subsequent authentication entry consumes the prior candidate.
             previous = pending.pop(key, None)
-            _, source = _auth_fields(message, match)
-            port_match = _SOURCE_PORT.match(message, source.end())
+            _, source = fields
+            port_match = _SOURCE_PORT.match(line, source.end())
             port = None
             valid_port = True
 
@@ -474,7 +478,7 @@ def _iter_auth_entries(
         if event.kind == "accepted":
             if not include_accepted or event.host is None or event.timestamp is None:
                 continue
-        elif not is_failed_login(line):
+        elif not match.group().startswith(FAILED_LOGIN_MARKERS):
             continue
 
         assumed_year = None
