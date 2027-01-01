@@ -250,6 +250,7 @@ def json_report(
         ip_filter: Optional[set[str]],
         user_filter: Optional[set[str]] = None,
         assumed_year: Optional[int],
+        unparsed_auth_records: int = 0,
         vt_enabled: bool,
         evidence_limit: Optional[int],
         interrupted: bool,
@@ -275,6 +276,7 @@ def json_report(
                 else None
             ),
             "assumed_year": assumed_year,
+            "unparsed_auth_records": unparsed_auth_records,
             "virustotal_enabled": vt_enabled,
             "evidence_mode": evidence_mode,
             "interrupted": interrupted,

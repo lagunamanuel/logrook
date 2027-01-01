@@ -351,6 +351,16 @@ class ConsoleDisplay:
             "yellow",
             error=True,
         )
+
+    def warn_unparsed_auth(self, count: int) -> None:
+        noun = "record" if count == 1 else "records"
+        self._message(
+            f"[WARN] {count} SSH authentication {noun} could not be parsed.\n"
+            "       Results may be incomplete.",
+            "yellow",
+            error=True,
+        )
+
     def warn_mixed_timestamps(self, ip: str) -> None:
         """Explains why global first/last timestamps are unavailable."""
         self._message(

@@ -1,4 +1,9 @@
+import json
+
+import pytest
+
 from logrook.analysis import analyze_log
+from logrook.main import main
 from logrook.parser import AnalysisDiagnostics
 
 
@@ -26,3 +31,25 @@ def test_unparsed_count_precedes_filters_and_resets(tmp_path):
     write_log(path, [])
     assert not analyze_log(path, diagnostics=diagnostics)
     assert diagnostics.unparsed_auth_records == 0
+
+
+@pytest.mark.parametrize("valid", [False, True])
+def test_warning_without_disclosing_log_text(tmp_path, monkeypatch, capsys, valid):
+    path = tmp_path / "auth.log"
+    report = tmp_path / "report.json"
+    messages = ["Invalid user SECRET from unknown"]
+    if valid:
+        messages.append("Failed password for root from 192.0.2.42")
+    write_log(path, messages)
+    monkeypatch.setattr("sys.argv", ["logrook", "-f", str(path), "-t", "1", "-o", str(report)])
+    main()
+    out, err = capsys.readouterr()
+    assert err.count("[WARN] 1 SSH authentication record could not be parsed.") == 1
+    assert "Results may be incomplete" in err
+    assert "could not be parsed" not in out
+    assert "SECRET" not in out + err
+    assert report.exists() == valid
+    if valid:
+        data = json.loads(report.read_text(encoding="utf-8"))
+        assert data["analysis"]["unparsed_auth_records"] == 1
+        assert data["schema_version"] == 1
