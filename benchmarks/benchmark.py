@@ -33,7 +33,7 @@ MODES = {
 }
 
 
-def generate(path, count, addresses):
+def generate(path, count, addresses, *, logins=False):
     digest = hashlib.sha256()
     with path.open("wb") as stream:
         for i in range(count // 10):
@@ -42,10 +42,12 @@ def generate(path, count, addresses):
             stamp = f"2026-07-20T08:{i // 6000:02}:{i // 100 % 60:02}"
             prefix = f"{stamp} lab sshd-session[{100 + i % 30000}]: "
             user = f"user{i % 7} from {ip} port {40000 + i % 10000}"
+            login = logins and (i // addresses + 1) % 5 == 0
             chunk = (
                 f"{prefix}Invalid user {user}\n"
                 f"{prefix}Failed password for invalid user {user} ssh2\n"
-                + f"{stamp} lab systemd[1]: Finished scheduled job.\n" * 8
+                + (f"{prefix}Accepted publickey for deploy from {ip} port 2222 ssh2\n" if login else "")
+                + f"{stamp} lab systemd[1]: Finished scheduled job.\n" * (7 if login else 8)
             ).encode()
             stream.write(chunk)
             digest.update(chunk)
@@ -115,6 +117,8 @@ def main():
     profile = parser.add_mutually_exclusive_group()
     profile.add_argument("--full-matrix", action="store_true")
     profile.add_argument("--basic-only", action="store_true", help="Repeat the README scaling series")
+    profile.add_argument("--compare-logins", action="store_true",
+                         help="Compare basic scans with and without successful login sequences")
     profile.add_argument("--loghub", type=Path, help="Use the public OpenSSH_2k.log sample instead")
     args = parser.parse_args()
     if args.runs < 1 or any(n % 10 or not 1000 <= n <= 1000000 for n in args.sizes):
@@ -139,20 +143,23 @@ def main():
                 digest = LOGHUB_SHA256
             else:
                 digest = generate(log, count, 8)
-            for mode in MODES:
+            for mode in (("basic", "logins") if args.compare_logins else MODES):
+                if mode == "logins":
+                    digest = generate(log, count, 8, logins=True)
+                cli_mode = "basic" if mode == "logins" else mode
                 if args.basic_only and mode != "basic":
                     continue
                 if args.loghub and mode in ("many_ips", "filter"):
                     continue
-                if count > 100000 and not args.full_matrix and mode not in ("basic", "filter", "sample"):
+                if count > 100000 and not args.full_matrix and cli_mode not in ("basic", "filter", "sample"):
                     continue
                 if mode == "many_ips":
                     digest = generate(log, count, min(count // 50, 2000))
                 info = dict(lines=count, mode=mode, sha256=digest, input_bytes=log.stat().st_size)
-                measure(log, mode)
+                measure(log, cli_mode)
                 values = []
                 for index in range(args.runs):
-                    row = measure(log, mode)
+                    row = measure(log, cli_mode)
                     row["lines_s"] = count / row["wall_s"]
                     row["mb_s"] = info["input_bytes"] / 1e6 / row["wall_s"]
                     values.append(row)

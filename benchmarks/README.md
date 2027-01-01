@@ -1,5 +1,41 @@
 # Offline CLI benchmarks
 
+## SSH attribution and login correlation · 2027-01-01
+
+Run the same script from this revision in both source trees:
+
+```bash
+python benchmarks/benchmark.py ./lr171run --compare-logins --sizes 10000 100000 1000000 --runs 3
+```
+
+Median wall time / peak RSS (seconds / MiB), one warm-up and three measured
+CLI processes per cell. Both trees ran sequentially on the same i5-12500H,
+Linux, Python 3.15.3, with matching input hashes across versions.
+
+| Lines | Workload | 1.7.0 (`71753eb`) | 1.7.1 candidate (`10f77eb`) |
+|---:|---|---:|---:|
+| 10,000 | Basic | 0.164 / 32.6 | 0.156 / 32.9 |
+| 10,000 | Logins | 0.177 / 32.8 | 0.182 / 32.6 |
+| 100,000 | Basic | 0.504 / 36.2 | 0.500 / 36.0 |
+| 100,000 | Logins | 0.616 / 37.4 | 0.589 / 37.4 |
+| 1,000,000 | Basic | 4.071 / 70.2 | 3.900 / 70.4 |
+| 1,000,000 | Logins | 5.064 / 81.7 | 4.892 / 82.0 |
+
+Both use eight IPs and one paired failure per ten lines. **Logins** replaces
+one background line after every fifth failure per IP with an accepted
+public-key login to a different account. At one million lines the candidate
+produced 100,000 failures and 20,000 matches. This includes rendering to a
+discarded stream; evidence, exports and network calls are disabled.
+The workloads differ in bytes and output volume. These timings describe
+the whole command, not the isolated cost of sorting or a guaranteed speedup.
+
+![Candidate scan medians](results/attribution-171/results.svg)
+
+[Baseline runs](results/baseline-170.csv) · [Candidate runs](results/attribution-171/runs.csv) ·
+[Summary](results/attribution-171/summary.csv) · [Environment](results/attribution-171/environment.json)
+
+## Running the benchmark
+
 Run on Linux from a Git checkout with the same Python environment used for
 LogRook. The benchmark uses only the standard library. Choose a **new**
 output directory on a local disk with at least 2 GiB free.
