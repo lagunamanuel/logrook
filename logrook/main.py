@@ -16,7 +16,7 @@ def _export_results(
         *,
         vt_enabled: bool,
         evidence_limit,
-        assumed_year,
+        diagnostics: AnalysisDiagnostics,
         interrupted: bool,
 ) -> bool:
     """Export completed results once per requested destination."""
@@ -49,7 +49,8 @@ def _export_results(
                         window_seconds=args.window,
                         ip_filter=args.ip,
                         user_filter=args.user,
-                        assumed_year=assumed_year,
+                        assumed_year=diagnostics.assumed_year,
+                        unparsed_auth_records=diagnostics.unparsed_auth_records,
                         vt_enabled=vt_enabled,
                         evidence_limit=evidence_limit,
                         interrupted=interrupted,
@@ -138,6 +139,8 @@ def main() -> None:
 
     if diagnostics.assumed_year is not None:
         display.warn_assumed_year(diagnostics.assumed_year)
+    if diagnostics.unparsed_auth_records:
+        display.warn_unparsed_auth(diagnostics.unparsed_auth_records)
     display.start_results(len(summaries))
 
     total = len(summaries)
@@ -206,7 +209,7 @@ def main() -> None:
             display,
             vt_enabled=vt_enabled,
             evidence_limit=evidence_limit,
-            assumed_year=diagnostics.assumed_year,
+            diagnostics=diagnostics,
             interrupted=interrupted,
         )
 

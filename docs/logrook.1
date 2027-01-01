@@ -175,6 +175,12 @@ files. LogRook only queries reports. Check your access terms and quotas.
 .PP
 Import CSV columns as text to avoid evaluating untrusted data as formulas.
 .PP
+Account spaces are preserved. Recognized SSH authentication records with
+unreadable account or source fields are skipped. A warning on standard
+error reports their count before filters, even if no IP qualifies.
+JSON includes this count in analysis.unparsed_auth_records.
+Unknown message formats may go undetected.
+.PP
 For syslog timestamps without a year, LogRook assumes the current year
 and warns the user. It does not infer a year rollover or time zone.
 .PP

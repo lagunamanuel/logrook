@@ -85,6 +85,7 @@ def test_json_report_metadata(limit, mode):
         "analysis": {
             "threshold": 5, "window_seconds": 60, "ip_filter": ["2001:db8::1", "8.8.8.8"],
             "assumed_year": 2026, "virustotal_enabled": True, "evidence_mode": mode,
+            "unparsed_auth_records": 0,
             "interrupted": True, "user_filter": None, "correlation_window_seconds": 60,
         },
         "results": [{"ip": "8.8.8.8"}, {"ip": "2001:db8::1"}],

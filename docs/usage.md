@@ -263,6 +263,22 @@ successful logins. Entries without a usable host or timestamp cannot form
 login correlations. Mixing dates with and without offsets in one host/IP
 group suppresses its login matches. An empty list cannot rule out access.
 
+**Source attribution in 1.7.1:** Earlier versions could omit accounts containing
+spaces or attribute an event to an address embedded in the account text.
+Recheck affected reports against the original log. Account spaces are
+preserved for exact `-u` matching. The final source must parse as an IP;
+conflicting complete endpoints are skipped. A malformed direct authentication
+message breaks a pending invalid-user pair.
+
+`[WARN] 3 SSH authentication records could not be parsed.` means three
+physical records had unreadable account or source fields. This file-wide
+count precedes filters and thresholds. It covers recognized `Invalid user`,
+`Failed password for` and `Accepted METHOD for` prefixes directly after a
+recognized timestamp, host and SSH process. It excludes unrelated messages,
+unsupported failure methods and unrecognized prefixes. A zero count cannot
+guarantee complete coverage. Skipped records do not count as attempts.
+The warning goes to stderr even when no IP qualifies.
+
 **Counting change in 1.6.4:** `-w` now uses the same `Failed password` and
 `Invalid user` records as whole-file analysis. Earlier windowed scans could
 also count other failures such as `Failed publickey`. Reanalyzing those logs

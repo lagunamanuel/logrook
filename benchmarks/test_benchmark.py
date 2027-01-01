@@ -21,6 +21,17 @@ def test_synthetic_counts_and_repeatability(tmp_path):
         assert sum(item.total_attempts for item in summaries) == 100
 
 
+def test_login_workload_preserves_line_count_and_pairs(tmp_path):
+    log = tmp_path / "logins.log"
+    generate(log, 10000, 8, logins=True)
+    assert len(log.read_bytes().splitlines()) == 10000
+    results = analyze_log(log)
+    assert sum(r.total_attempts for r in results) == 1000
+    matches = [m for r in results for m in r.correlations]
+    assert len(matches) == 200
+    assert all(len(m.failures) == 5 for m in matches)
+
+
 def test_metadata_without_git_or_model_name(tmp_path, monkeypatch):
     monkeypatch.setattr(benchmark, "ROOT", tmp_path)
     assert benchmark.checkout_commit() is None

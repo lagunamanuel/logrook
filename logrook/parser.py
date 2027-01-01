@@ -24,11 +24,28 @@ ISO_TIMESTAMP = re.compile(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|
 #   "Failed password for invalid user admin from 192.0.2.42"
 #   "Accepted publickey for deploy from 192.0.2.42"
 #   "Invalid user admin from 192.0.2.42"
-# Capture the complete source token; parse_event validates and normalizes it.
+# Match the prefix once; the username can itself contain " from ".
 EVENT_PATTERN = re.compile(
-    r'(?:(?P<kind>Failed|Accepted) (?P<method>\S+) for (?:invalid user )?|Invalid user )'
-    r'(?P<username>\S+) from (?P<ip>\S+)'
+    r'(?:(?P<kind>Failed|Accepted) (?P<method>\S+) for |Invalid user )'
 )
+_SOURCE = re.compile(r"(\S+)(?=\s+port\s|\s+\[preauth\]\s*$|\s*$)")
+_EXTRA_ENDPOINT = re.compile(r" from \S+ port(?:\s|$)")
+
+
+def _auth_fields(line, prefix):
+    """Validate the final source without falling back to an earlier address."""
+    separator = line.rfind(" from ", prefix.end())
+    if separator < 0:
+        return None
+    username = line[prefix.end():separator]
+    if prefix.group("kind") == "Failed":
+        username = username.removeprefix("invalid user ")
+    if not username.strip() or _EXTRA_ENDPOINT.search(username):
+        return None
+    source = _SOURCE.match(line, separator + len(" from "))
+    if source is None:
+        return None
+    return username, source
 
 
 @dataclass(frozen=True)
@@ -104,8 +121,11 @@ class AnalysisDiagnostics:
     Attributes:
         assumed_year (Optional[int]): Year used for valid, yearless
             timestamps in failures or correlated logins, or None.
+        unparsed_auth_records: Direct supported SSH records with unreadable
+            account or source fields, before IP or account filtering.
     """
     assumed_year: Optional[int] = None
+    unparsed_auth_records: int = 0
 
 
 def is_failed_login(line: str) -> bool:
@@ -119,7 +139,8 @@ def is_failed_login(line: str) -> bool:
         bool: True if the line contains a known failed-login marker.
     """
     match = EVENT_PATTERN.search(line)
-    return match is not None and match.group().startswith(FAILED_LOGIN_MARKERS)
+    return bool(match and match.group().startswith(FAILED_LOGIN_MARKERS)
+                and _auth_fields(line, match))
 
 def normalize_ip(raw_ip: str) -> str:
     """
@@ -228,16 +249,18 @@ def parse_event(line: str, year: Optional[int] = None) -> Optional[LogEvent]:
         Optional[LogEvent]: The parsed event, or None if the line is not
         an authentication event.
     """
-    return _parse_event(line, year, lambda value: value)
-
-
-def _parse_event(line, year, share):
     match = EVENT_PATTERN.search(line)
-    if not match:
+    fields = _auth_fields(line, match) if match else None
+    return _parse_event(line, year, lambda value: value, match, fields)
+
+
+def _parse_event(line, year, share, match, fields):
+    if not fields:
         return None
 
+    username, source = fields
     try:
-        ip = normalize_ip(match.group("ip"))
+        ip = normalize_ip(source.group(1))
     except ValueError:
         return None
 
@@ -250,7 +273,7 @@ def _parse_event(line, year, share):
     return LogEvent(
         ip=share(ip),
         kind=kind,
-        username=share(match.group("username")),
+        username=share(username),
         timestamp=parse_timestamp(line, year),
         host=share(host),
         method=share(match.group("method")),
@@ -393,8 +416,19 @@ def _iter_auth_entries(
             pending.pop(key, None)
             continue
 
-        event = _parse_event(line, year, share)
+        match = EVENT_PATTERN.search(line)
+        direct = process and match and process.end() == match.start()
+        fields = _auth_fields(line, match) if match else None
+        event = _parse_event(line, year, share, match, fields)
         if event is None:
+            if direct:
+                # Never join evidence across an unreadable authentication.
+                pending.pop(key, None)
+                if diagnostics is not None and (
+                    match.group("kind") == "Accepted"
+                    or message.startswith(FAILED_LOGIN_MARKERS)
+                ):
+                    diagnostics.unparsed_auth_records += 1
             continue
 
         replaced = None
@@ -403,12 +437,11 @@ def _iter_auth_entries(
             if capture_sources and (event.kind == "failed" or include_accepted)
             else ()
         )
-        match = EVENT_PATTERN.match(message) if process else None
-
-        if key is not None and match is not None:
+        if direct:
             # Any subsequent authentication entry consumes the prior candidate.
             previous = pending.pop(key, None)
-            port_match = _SOURCE_PORT.match(message, match.end())
+            _, source = fields
+            port_match = _SOURCE_PORT.match(line, source.end())
             port = None
             valid_port = True
 
@@ -455,7 +488,7 @@ def _iter_auth_entries(
         if event.kind == "accepted":
             if not include_accepted or event.host is None or event.timestamp is None:
                 continue
-        elif not is_failed_login(line):
+        elif not match.group().startswith(FAILED_LOGIN_MARKERS):
             continue
 
         assumed_year = None
