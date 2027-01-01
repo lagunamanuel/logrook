@@ -74,6 +74,7 @@ containing the single line below produces this report:
     "user_filter": null,
     "ip_filter": null,
     "assumed_year": null,
+    "unparsed_auth_records": 0,
     "virustotal_enabled": false,
     "evidence_mode": "sample",
     "interrupted": false
@@ -117,6 +118,12 @@ containing the single line below produces this report:
   `correlation_window_seconds` defaults to 300 even when `window_seconds` is `null`.
 - `analysis.ip_filter` is a sorted list of normalized addresses or `null` for all IPs.
   `assumed_year` records the year used for yearless timestamps, if applicable.
+- `unparsed_auth_records` counts recognized SSH records with unreadable
+  account or source fields across the file before filtering. Added in 1.7.1;
+  older schema v1 reports may omit it. CSV columns are unchanged.
+  Excel cells can hold at most 32,767 characters. Large `correlations`
+  arrays may exceed this, especially with `--evidence-all`. Use JSON to
+  retain full evidence when importing large reports.
   `evidence_mode` is `disabled`, `sample` or `all`.
 - `results` follows file order. Dates use ISO 8601 or `null` when unavailable.
   With `-w`, `window` contains `start`, `end`, `attempts` and `users`.

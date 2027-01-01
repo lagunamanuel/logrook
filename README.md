@@ -140,15 +140,24 @@ Use `pipx upgrade logrook` to update an existing pipx installation.
   host and time information can prevent correlation.
 - Classic syslog dates use the current year. Check year boundaries and clock
   differences before interpreting a sequence.
+- If LogRook warns about unparsed SSH records, review the original log.
+  The count covers recognized messages before filters. See [diagnostic limits](docs/usage.md#scope-and-limitations).
 - LogRook supports triage. It cannot verify the integrity of the input or confirm a compromise.
 
 [Counting rules, timestamps and limitations](docs/usage.md#scope-and-limitations)
 
 ## Performance and benchmarks
 
-[Reproduce the benchmarks](benchmarks/README.md) or inspect the
-[recorded measurements](benchmarks/results/basic.csv). Earlier runs
-predate successful-login correlation.
+**One million synthetic lines · 100,000 failed attempts · 8 IPs**
+
+| Offline scan | Median time | Median peak memory |
+|---|---:|---:|
+| Failures only | 3.90 s | 70.4 MiB |
+| With 20,000 successful logins after failures | 4.89 s | 82.0 MiB |
+
+Three measured runs per workload on an Intel Core i5-12500H, Linux,
+Python 3.15.3. Terminal output discarded; evidence, exports and VirusTotal
+disabled. [Reproduce the comparison and inspect raw results](benchmarks/README.md).
 
 ## Development
 

@@ -84,6 +84,8 @@ source lines.
   per file. On POSIX, new and replaced reports have mode `0600`; previous
   sharing permissions are lost. Symlinks, special files and files with
   multiple hard links are rejected.
+- **Check parsing warnings.** Review the original log if recognized SSH
+  records could not be parsed. The warning count precedes filters.
 - **Check the dates.** For syslog timestamps without a year, LogRook
   assumes the current year and warns you. It does not infer year rollover.
 - Counts and reputation help prioritize investigation. Neither confirms a compromise.
