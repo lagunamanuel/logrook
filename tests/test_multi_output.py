@@ -34,6 +34,32 @@ def rows(path):
         return list(csv.DictReader(stream))
 
 
+@pytest.mark.parametrize("options", [[], ["--local-first"]])
+def test_only_verified_source_reaches_http_and_reports(scan, tmp_path, capsys, options):
+    prefix = "2026-07-20T08:00:00 private-host sshd[1]: Failed password for "
+    username = "private account from 1.1.1.1"
+    (tmp_path / "auth.log").write_text(
+        f"{prefix}{username} from 8.8.8.8 port 22 ssh2\n"
+        f"{prefix}other from 9.9.9.9 from unknown\n", encoding="utf-8",
+    )
+    with patch("logrook.api.requests.get") as get:
+        get.return_value.status_code = 200
+        get.return_value.json.return_value = {"data": {"attributes": {"last_analysis_stats": {"malicious": 0}}}}
+        scan(*options, "--vt-premium", "-e", "-o", "a.json", "-o", "b.csv")
+    get.assert_called_once_with(
+        "https://www.virustotal.com/api/v3/ip_addresses/8.8.8.8",
+        headers={"accept": "application/json", "x-apikey": "fake_key"},
+        timeout=(5, 20), allow_redirects=False,
+    )
+    out, err = capsys.readouterr()
+    assert "[IP] 8.8.8.8" in out and "9.9.9.9" not in out
+    assert "1 SSH authentication record" in err
+    result, = json.loads((tmp_path / "a.json").read_text(encoding="utf-8"))["results"]
+    row, = rows(tmp_path / "b.csv")
+    assert result["ip"] == row["ip"] == "8.8.8.8"
+    assert result["evidence"]["attempts"][0]["username"] == row["attempt_username"] == username
+
+
 @pytest.mark.parametrize("outputs", [
     ("-o", "a.json", "--output", "b.csv"),
     ("-o", "b.csv", "-o", "a.json"),
