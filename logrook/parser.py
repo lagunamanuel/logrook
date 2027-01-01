@@ -26,7 +26,7 @@ ISO_TIMESTAMP = re.compile(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|
 #   "Invalid user admin from 192.0.2.42"
 # Match the prefix once; the username can itself contain " from ".
 EVENT_PATTERN = re.compile(
-    r'(?:(?P<kind>Failed|Accepted) (?P<method>\S+) for (?:invalid user )?|Invalid user )'
+    r'(?:(?P<kind>Failed|Accepted) (?P<method>\S+) for |Invalid user )'
 )
 _SOURCE = re.compile(r"(\S+)(?=\s+port\s|\s+\[preauth\]\s*$|\s*$)")
 _EXTRA_ENDPOINT = re.compile(r" from \S+ port(?:\s|$)")
@@ -38,6 +38,8 @@ def _auth_fields(line, prefix):
     if separator < 0:
         return None
     username = line[prefix.end():separator]
+    if prefix.group("kind") == "Failed":
+        username = username.removeprefix("invalid user ")
     if not username.strip() or _EXTRA_ENDPOINT.search(username):
         return None
     source = _SOURCE.match(line, separator + len(" from "))

@@ -10,6 +10,7 @@ from logrook.parser import parse_event
     ("Failed password for invalid user ", "a  b", "2001:db8::7", ""),
     ("Failed password for ", "x from 192.0.2.9", "192.0.2.42", " port 22 ssh2"),
     ("Accepted publickey for ", "a b", "::ffff:192.0.2.42", " port 22 ssh2: ED25519 SHA256:key"),
+    ("Accepted password for ", "invalid user admin", "192.0.2.42", " port 22 ssh2"),
 ])
 def test_full_account_and_source(process, prefix, username, source, tail):
     line = f"Jul 20 08:00:01 srv {process}[1]: {prefix}{username} from {source}{tail}\n"
